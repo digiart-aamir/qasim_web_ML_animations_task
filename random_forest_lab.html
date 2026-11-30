@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random Forest Regression · Interactive Lab</title>
+
+<!-- ============================================================
+     INLINE CSS — light theme, no external dependencies
+     ============================================================ -->
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f7f8fb;
+  --card:#ffffff;
+  --ink:#0f172a;
+  --body:#334155;
+  --mut:#64748b;
+  --line:#e6e9f0;
+  --line2:#eef2f7;
+  --ind:#4f46e5;
+  --ind-soft:#eef2ff;
+  --emr:#059669;
+  --emr-soft:#ecfdf5;
+  --amb:#d97706;
+  --amb-soft:#fffbeb;
+  --ros:#e11d48;
+  --sky:#0284c7;
+  --shadow:0 10px 30px -14px rgba(15,23,42,.14);
+  --shadow-sm:0 4px 14px -8px rgba(15,23,42,.12);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.mono{font-family:"JetBrains Mono","SF Mono",Consolas,"Cascadia Code",monospace}
+a{color:var(--ind);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- Sticky top nav with scroll progress ---------- */
+.nav{
+  position:sticky;top:0;z-index:50;
+  background:rgba(255,255,255,.86);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.nav-inner{
+  max-width:1080px;margin:0 auto;
+  display:flex;align-items:center;gap:14px;
+  padding:10px 18px;
+}
+.brand{
+  width:30px;height:30px;border-radius:9px;
+  background:linear-gradient(135deg,#4f46e5,#7c3aed);
+  color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;
+  flex-shrink:0;
+}
+.brand-txt{font-weight:800;font-size:14px;line-height:1.1}
+.brand-txt small{display:block;font-weight:500;color:var(--mut);font-size:11px}
+.nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav-links a{
+  font-size:12px;font-weight:600;color:var(--body);
+  padding:6px 10px;border-radius:9px;
+}
+.nav-links a:hover{background:var(--ind-soft);color:var(--ind);text-decoration:none}
+.nav-links a.active{background:var(--ind);color:#fff}
+.progress{height:3px;background:linear-gradient(90deg,var(--ind),var(--emr));width:0;transition:width .1s linear}
+
+/* ---------- Layout ---------- */
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+section.lab{padding:64px 0;border-top:1px solid transparent}
+.kicker{
+  display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ind);background:var(--ind-soft);
+  padding:5px 12px;border-radius:99px;margin-bottom:14px;
+}
+.lab h2{font-size:clamp(1.5rem,3.4vw,2.1rem);line-height:1.2;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+.lab p.lead{color:var(--body);font-size:16px;line-height:1.7;max-width:760px;margin:0 0 22px}
+.lab p{color:var(--body);line-height:1.7;margin:0 0 14px}
+.lab ul{color:var(--body);line-height:1.7}
+.lab code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;background:var(--line2);padding:1px 6px;border-radius:5px}
+.math{
+  background:#fbfcfe;border:1px solid var(--line);border-left:4px solid var(--ind);
+  border-radius:12px;padding:14px 18px;margin:16px 0;
+  font:14px/1.7 "JetBrains Mono",Consolas,monospace;color:var(--ink);overflow-x:auto;
+}
+
+/* ---------- Cards / panels ---------- */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.card-h{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:11px 16px;border-bottom:1px solid var(--line2);background:#fcfdff;
+  font-size:13px;font-weight:700;
+}
+.card-h .hint{font-weight:500;color:var(--mut);font-size:11px}
+.card-b{padding:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid2 .span2{grid-column:1/-1}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+
+/* ---------- Controls ---------- */
+.controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 16px}
+.controls .grp{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.controls label{display:flex;align-items:center;gap:7px}
+.controls input[type=range]{width:110px;accent-color:var(--ind);cursor:pointer}
+.controls .val{font-family:"JetBrains Mono",Consolas,monospace;color:var(--ind);font-weight:700;min-width:22px;text-align:center}
+.btn{
+  font:inherit;font-size:13px;font-weight:650;color:var(--body);
+  border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:10px;cursor:pointer;
+  transition:all .15s;
+}
+.btn:hover{border-color:var(--ind);color:var(--ind)}
+.btn.pri{background:var(--ind);border-color:var(--ind);color:#fff}
+.btn.pri:hover{background:#4338ca}
+.btn.ghost{background:transparent}
+.seg{display:inline-flex;gap:2px;padding:3px;background:#f1f5f9;border:1px solid var(--line);border-radius:11px}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:8px;font-size:12px;font-weight:650;color:var(--body);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ind);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer}
+.chk input{accent-color:var(--ind);width:16px;height:16px}
+
+/* ---------- SVG canvases ---------- */
+.svg-wrap{position:relative;width:100%}
+.svg-wrap svg{display:block;width:100%;height:auto}
+.svg-wrap .cap{
+  position:absolute;left:10px;bottom:8px;
+  background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:9px;
+  padding:4px 10px;font:600 11px "JetBrains Mono",Consolas,monospace;color:var(--body);
+  pointer-events:none;max-width:calc(100% - 20px);
+}
+.svg-wrap .cap.tr{left:auto;right:10px;bottom:auto;top:8px}
+.clickable{cursor:crosshair}
+
+/* ---------- Stats / pills ---------- */
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0}
+.pill{
+  font:600 12px "JetBrains Mono",Consolas,monospace;
+  padding:5px 11px;border-radius:9px;border:1px solid var(--line);background:#f8fafc;color:var(--body);
+}
+.pill.ind{background:var(--ind-soft);border-color:#c7d2fe;color:#4338ca}
+.pill.emr{background:var(--emr-soft);border-color:#a7f3d0;color:#047857}
+.pill.amb{background:var(--amb-soft);border-color:#fde68a;color:#92400e}
+.pill.ros{background:#fef2f2;border-color:#fecaca;color:#9f1239}
+
+/* ---------- Table ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+.tbl th{background:#f8fafc;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:9px 13px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 13px;border-bottom:1px solid var(--line2);font-family:"JetBrains Mono",Consolas,monospace}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.hl td{background:var(--emr-soft)}
+.tbl b{color:var(--ink)}
+
+/* ---------- Feature importance bar ---------- */
+.imp-row{display:grid;grid-template-columns:46px 1fr 52px;gap:10px;align-items:center;font:600 13px "JetBrains Mono",Consolas,monospace;margin:7px 0}
+.imp-row .bar{height:12px;border-radius:99px;background:#eef2ff;overflow:hidden}
+.imp-row .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#818cf8,#4f46e5);transition:width .5s}
+
+/* ---------- Reveal animation ---------- */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ---------- Hero ---------- */
+.hero{
+  text-align:center;padding:90px 0 50px;
+  background:
+    radial-gradient(circle at 18% 20%,rgba(79,70,229,.10),transparent 42%),
+    radial-gradient(circle at 82% 30%,rgba(5,150,105,.10),transparent 42%),
+    radial-gradient(circle at 50% 90%,rgba(217,119,6,.07),transparent 45%);
+}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.08;letter-spacing:-.03em;margin:0 0 16px;font-weight:800}
+.hero h1 .grad{background:linear-gradient(120deg,#4f46e5,#059669,#d97706);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:clamp(15px,2.4vw,19px);color:var(--body);max-width:680px;margin:0 auto 26px;line-height:1.6}
+.hero .steps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+.hero .steps span{font:600 12px "JetBrains Mono",Consolas,monospace;background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:99px;box-shadow:var(--shadow-sm)}
+.hero .arrow{margin:34px 0 0;font-size:22px;color:var(--mut);animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mut);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* small tree thumbnail grid */
+.thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.thumb{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.thumb .t-h{font:600 10px "JetBrains Mono",Consolas,monospace;padding:4px 8px;border-bottom:1px solid var(--line2);color:var(--mut);display:flex;justify-content:space-between}
+.thumb svg{display:block;width:100%;height:auto}
+
+.note{font-size:13px;color:var(--mut);font-style:italic;margin-top:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--body);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.1)}
+
+/* ---------- Theory docs (below hero, centered 60%, 90% on mobile) ---------- */
+.docs{background:#fff;border-top:1px solid var(--line);padding:56px 0 80px}
+.docs .w{width:60%;margin:0 auto}
+@media(max-width:760px){.docs .w{width:90%}}
+.sec{margin-bottom:48px}
+.sec h2{font-size:1.55rem;line-height:1.25;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+.sec p{color:var(--body);line-height:1.72;margin:0 0 14px}
+.sec ul{color:var(--body);line-height:1.72;margin:0 0 14px;padding-left:20px}
+.sec li{margin-bottom:5px}
+pre{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;font:13px/1.65 "JetBrains Mono",Consolas,monospace;margin:14px 0}
+
+/* ---------- Hero interactive stage (100% × 100dvh, no inner scroll) ---------- */
+.stage{
+  width:100%;height:100dvh;min-height:560px;max-height:100dvh;
+  overflow:hidden;display:flex;flex-direction:column;gap:10px;
+  padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:
+    radial-gradient(circle at 12% 12%,rgba(79,70,229,.08),transparent 40%),
+    radial-gradient(circle at 88% 88%,rgba(5,150,105,.07),transparent 42%),#f7f8fb;
+}
+.s-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0;z-index:20}
+.s-hud{background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #dbe2ec;border-radius:14px;box-shadow:0 8px 24px -10px rgba(15,23,42,.12);padding:7px 11px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.s-logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;flex-shrink:0}
+.s-title{font-weight:800;font-size:14px;line-height:1.1}
+.s-title small{display:block;font-weight:500;color:var(--mut);font-size:11px}
+.s-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;z-index:10}
+.s-panel{display:flex;flex-direction:column;min-height:0;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 32px -14px rgba(15,23,42,.12)}
+.s-ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line2);background:#fcfdff;font-size:12px;font-weight:700;flex-wrap:wrap}
+.s-cw{position:relative;flex:1;min-height:0}
+.s-cw canvas,.s-cw svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas{touch-action:none;cursor:crosshair}
+.s-crumb{position:absolute;top:8px;left:8px;right:8px;pointer-events:none;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:9px;padding:4px 10px;font:600 11px "JetBrains Mono",Consolas,monospace;color:var(--body)}
+.s-avg{height:84px;border-top:1px solid var(--line);position:relative;background:#fff;flex-shrink:0;touch-action:manipulation}
+.s-avg svg{width:100%;height:100%}
+.s-dock{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0}
+.s-dock .grp{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650}
+.s-dock label.grp{cursor:pointer}
+.s-dock input[type=range]{width:78px;accent-color:var(--ind);cursor:pointer}
+.s-dock .val{font-family:"JetBrains Mono",Consolas,monospace;color:var(--ind);font-weight:700;min-width:18px;text-align:center}
+.s-dock select{border:1px solid var(--line);border-radius:8px;padding:3px 6px;background:#f1f5f9;font-size:12px}
+.tnode{cursor:pointer}
+.tnode rect.tc{fill:#fff;stroke:#cbd5e1;stroke-width:1.4}
+.tnode.pa rect.tc{stroke:var(--ind);stroke-width:2.6;fill:#fafaff}
+.tedge{fill:none;stroke:#cbd5e1;stroke-width:2}
+.tedge.pa{stroke:var(--ind);stroke-width:3.2}
+/* touch targets: remove 300ms tap delay on interactive elements */
+button,a,select,.btn,.seg,.chk,input[type=range]{touch-action:manipulation}
+/* table scroll wrapper for wide tables on narrow screens */
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* responsive: panels stack at ≤ 960px */
+@media(max-width:960px){.s-grid{grid-template-columns:1fr}.s-panel{min-height:300px}.stage{height:auto;min-height:100dvh}}
+/* responsive: compact touch layout at ≤ 560px */
+@media(max-width:560px){
+  .s-bar{gap:6px}
+  .s-hud{padding:6px 8px;gap:6px}
+  .s-dock{gap:6px}
+  .btn{font-size:14px;padding:10px 16px;min-height:36px}
+  .s-dock input[type=range]{width:60px;height:24px}
+  .s-dock select{font-size:13px;padding:6px 8px;min-height:32px}
+  .s-dock .grp{font-size:13px;gap:6px}
+  .chk input{width:20px;height:20px}
+  .s-ph{font-size:11px;padding:6px 8px}
+  .s-crumb{font-size:10px;padding:3px 6px}
+  .pill{font-size:11px;padding:5px 8px}
+  .s-logo{width:28px;height:28px}
+  .s-title{font-size:12px}
+  .s-title small{font-size:10px}
+  .nav-links{gap:2px}
+  .nav-links a{font-size:10px;padding:5px 6px}
+  .nav-inner{padding:8px 12px;gap:8px}
+  .brand-txt{font-size:12px}
+  .brand-txt small{font-size:10px}
+  .docs .w{width:94%}
+  .sec h2{font-size:1.3rem}
+  pre{font-size:11px;padding:12px}
+  .math{font-size:12px;padding:10px 12px}
+  .tbl{min-width:340px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     HERO INTERACTIVE STAGE — 100% × 100dvh, no inner scrolling
+     ============================================================ -->
+<section class="stage" id="stageLab">
+  <div class="s-bar">
+    <div class="s-hud">
+      <div class="s-logo">RF</div>
+      <div class="s-title">Random Forest Regression<small>Bagging · random features · averaged trees</small></div>
+      <span class="pill emr" id="stFR2">Forest R²: —</span>
+      <span class="pill" id="stTR2">Tree R²: —</span>
+      <span class="pill ind" id="stT">Trees: —</span>
+    </div>
+    <div class="s-hud">
+      <span class="seg" id="stDs"><button data-d="sine" class="on">Sine</button><button data-d="step">Steps</button><button data-d="curve">Curve</button></span>
+      <a class="btn" href="#t1">Theory &amp; tables ↓</a>
+    </div>
+  </div>
+  <div class="s-grid">
+    <div class="s-panel">
+      <div class="s-ph"><span>Feature x₁ vs target y — each faint line is one tree</span><span class="hint">drag to move the query</span></div>
+      <div class="s-cw" id="stCw"><canvas id="stCv"></canvas><div class="s-crumb" id="stCrumb"></div></div>
+    </div>
+    <div class="s-panel">
+      <div class="s-ph"><span>Tree structure (MSE splits, leaf = mean)</span>
+        <span style="display:flex;gap:6px;align-items:center"><button class="btn" id="stPrev">‹</button><span class="pill" id="stSelT">Tree 1</span><button class="btn" id="stNext">›</button></span></div>
+      <div class="s-cw"><svg id="stTree" viewBox="0 0 800 380" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="s-avg"><svg id="stAvg" viewBox="0 0 600 84" preserveAspectRatio="none"></svg></div>
+    </div>
+  </div>
+  <div class="s-hud s-dock">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn pri" id="stGrow">▶ Grow forest</button>
+      <button class="btn" id="stAll">All trees</button>
+      <button class="btn" id="stCsv">Export CSV</button>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <label class="grp">Trees <input id="stRT" type="range" min="1" max="30" value="15"><span class="val" id="stVT">15</span></label>
+      <label class="grp">Depth <input id="stRD" type="range" min="1" max="6" value="3"><span class="val" id="stVD">3</span></label>
+      <label class="grp">Min leaf <input id="stRL" type="range" min="1" max="10" value="2"><span class="val" id="stVL">2</span></label>
+      <label class="grp">Max features <input id="stRF" type="range" min="1" max="2" value="1"><span class="val" id="stVF">1</span></label>
+      <label class="chk"><input type="checkbox" id="stBoot" checked> Bootstrap</label>
+      <label class="grp">Speed <select id="stSpd"><option value="800">0.7×</option><option value="450" selected>1×</option><option value="200">2×</option></select></label>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TOP NAV
+     ============================================================ -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="brand">RF</div>
+    <div class="brand-txt">Random Forest Regression<small>Interactive Lab</small></div>
+    <div class="nav-links">
+      <a href="#t1">1 · Regression</a>
+      <a href="#t2">2 · One Tree</a>
+      <a href="#t3">3 · Bootstrap</a>
+      <a href="#t4">4 · Random Features</a>
+      <a href="#t5">5 · Many Trees</a>
+      <a href="#t6">6 · Importance</a>
+      <a href="#t7">7 · Evaluation</a>
+      <a href="#t8">8 · Hyperparameters</a>
+      <a href="#t9">9 · Algorithm</a>
+    </div>
+  </div>
+  <div class="progress" id="progress"></div>
+</nav>
+
+<!-- ============================================================
+     THEORY SECTIONS — below the hero, centered 60% width
+     ============================================================ -->
+<main class="docs"><div class="w">
+
+  <div class="sec" id="t1">
+    <span class="kicker">Step 1 · Regression</span>
+    <h2>Predicting a number</h2>
+    <p>Regression predicts a continuous target <code>y</code> from features. A single decision tree cuts the feature space into axis-aligned rectangles and predicts the average <code>y</code> inside each one. One tree is easy to read but jumpy: a small change in the data can move its splits completely. A random forest fixes this by averaging many trees.</p>
+  </div>
+
+  <div class="sec" id="t2">
+    <span class="kicker">Step 2 · One regression tree</span>
+    <h2>Splitting by error reduction</h2>
+    <p>At each node the tree tries every candidate feature and every midpoint threshold, and keeps the split with the largest <b>gain</b> in squared error. A leaf predicts the mean of its training targets. The search uses prefix sums so each feature is scanned in one sorted pass.</p>
+    <div class="math">MSE(node) = (1/n) Σ (yᵢ − ȳ)²<br>SSE(node) = Σ (yᵢ − ȳ)²<br>gain = SSE(parent) − SSE(left) − SSE(right)<br>leaf prediction = ȳ (mean of y in the leaf)</div>
+  </div>
+
+  <div class="sec" id="t3">
+    <span class="kicker">Step 3 · Bootstrap</span>
+    <h2>Every tree sees a different sample</h2>
+    <p>Each tree is trained on <code>n</code> rows drawn <b>with replacement</b> from the original <code>n</code> rows. About <b>63%</b> of the distinct rows appear in a given tree; the remaining <b>≈37%</b> are its out-of-bag (OOB) rows. Turn <b>Bootstrap</b> off in the dock to see all trees collapse toward similar shapes.</p>
+    <div class="math">P(row in bootstrap) = 1 − (1 − 1/n)ⁿ → 1 − 1/e ≈ 0.632</div>
+  </div>
+
+  <div class="sec" id="t4">
+    <span class="kicker">Step 4 · Random features</span>
+    <h2>Each split sees only some features</h2>
+    <p>At every split only <code>max_features</code> randomly chosen features are considered. This decorrelates the trees, so their errors cancel better when averaged. Set <b>Max features</b> to 2 in the dock to give every split both features and watch the trees become more alike.</p>
+  </div>
+
+  <div class="sec" id="t5">
+    <span class="kicker">Step 5 · Growing the forest</span>
+    <h2>Many trees, one prediction</h2>
+    <p>Press <b>▶ Grow forest</b> in the hero. Each new tree sweeps across the plot, and the bold green line (the forest) becomes smoother as trees are added. The forest prediction is the simple average of all tree predictions.</p>
+    <div class="math">ŷ(x) = (1 / T) Σₜ₌₁ᵀ treeₜ(x)</div>
+    <p>The bars under the tree diagram show every tree's prediction at the query position; the dashed line is their average.</p>
+  </div>
+
+  <div class="sec" id="t6">
+    <span class="kicker">Step 6 · Importance</span>
+    <h2>Which feature mattered?</h2>
+    <p>Importance sums the SSE gain of every split on a feature across all trees, then normalizes to 100%. With these datasets feature x₁ drives the target; x₂ only adds a weak effect.</p>
+    <div id="theoryImp"></div>
+  </div>
+
+  <div class="sec" id="t7">
+    <span class="kicker">Step 7 · Evaluation</span>
+    <h2>Single tree vs forest</h2>
+    <p>Both models are scored on the 60 training rows and on 25 held-out test rows. The forest usually has a higher test R² and lower error than one tree because averaging reduces variance without adding much bias.</p>
+    <div class="tbl-scroll"><table class="tbl" id="theoryTable">
+      <thead><tr><th>Model</th><th>Train R²</th><th>Test R²</th><th>Test RMSE</th><th>Test MAE</th></tr></thead>
+      <tbody><tr><td colspan="5" style="text-align:center;color:var(--mut)">growing forest…</td></tr></tbody>
+    </table></div>
+  </div>
+
+  <div class="sec" id="t8">
+    <span class="kicker">Step 8 · Hyperparameters</span>
+    <h2>Controls that matter</h2>
+    <div class="tbl-scroll"><table class="tbl">
+      <thead><tr><th>Parameter</th><th>Effect</th><th>Typical</th></tr></thead>
+      <tbody>
+        <tr><td><code>n_estimators</code></td><td>More trees → smoother, more stable forest</td><td>100–500</td></tr>
+        <tr><td><code>max_depth</code></td><td>Deeper trees fit more detail but can overfit</td><td>3–20 or None</td></tr>
+        <tr><td><code>min_samples_leaf</code></td><td>Larger values smooth the prediction</td><td>1–10</td></tr>
+        <tr><td><code>max_features</code></td><td>Fewer features per split → more diverse trees</td><td>⅓ of features (regression)</td></tr>
+        <tr><td><code>bootstrap</code></td><td>Sample rows with replacement per tree</td><td>True</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="sec" id="t9">
+    <span class="kicker">Step 9 · Algorithm</span>
+    <h2>Pseudocode</h2>
+<pre>for t in 1..T:
+    D_t = bootstrap_sample(D)          # n rows with replacement
+    tree_t = grow(D_t)
+        at each node:
+            pick max_features random features
+            choose split with the largest SSE gain
+            stop at max_depth, min_samples_leaf,
+                 zero variance, or no positive gain
+        leaf predicts the mean of its y
+predict(x) = mean( tree_t(x) for t in 1..T )
+OOB error = score rows using only trees that didn't sample them</pre>
+  </div>
+
+  <footer>
+    <span>Random Forest Regression · Interactive Lab · single file · vanilla JS · light theme</span>
+    <a href="#stageLab">↑ Back to the lab</a>
+  </footer>
+
+</div></main>
+
+<!-- ============================================================
+     INLINE JAVANSCRIPT — real algorithm, no dependencies
+     ============================================================ -->
+<script>
+"use strict";
+/* ============================================================
+   0. SMALL UTILITIES
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const svgNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent){
+  const e = document.createElementNS(svgNS, tag);
+  if(attrs) for(const k in attrs) e.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+// set innerHTML of an svg element (used for bulk rendering)
+function setSVG(svg, html){ svg.innerHTML = html; }
+// seeded RNG (mulberry32) so each "grow" is reproducible but re-rollable
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function shuffleInPlace(arr, rng){
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); const t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+  return arr;
+}
+const mean = a => a.reduce((s,x)=>s+x,0)/a.length;
+const fmt = (v,d=2)=> Number.isFinite(v)? v.toFixed(d) : "—";
+
+/* ---- colour map (viridis-like) for target y in [0,1] ---- */
+const _vStops=[[0,[68,1,84]],[.25,[59,82,139]],[.5,[33,145,140]],[.75,[94,201,98]],[1,[253,231,37]]];
+function viridis(t){
+  t = Math.max(0,Math.min(1,t));
+  for(let i=0;i<_vStops.length-1;i++){
+    if(t<=_vStops[i+1][0]){
+      const u=(t-_vStops[i][0])/(_vStops[i+1][0]-_vStops[i][0]);
+      const c=[0,1,2].map(k=>Math.round(_vStops[i][1][k]*(1-u)+_vStops[i+1][1][k]*u));
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
+    }
+  }
+  return "rgb(253,231,37)";
+}
+
+/* ============================================================
+   1. DATASET GENERATION  (2 features, continuous target)
+   ============================================================ */
+const DATA_RANGE = [0, 4]; // x1, x2 both in [0,4]
+/* Three datasets. In each, x1 carries the main signal and x2 is a weak
+   feature, so random feature selection (max_features=1) is meaningful. */
+const TRUE_FN = {
+  sine:  (x1,x2)=> 3.0 + 2.2*Math.sin(1.5*x1 + 0.5) + 0.20*x2,            // sine wave
+  step:  (x1,x2)=> (x1 < 1.3 ? 2.2 : x1 < 2.7 ? 6.2 : 3.6) + 0.20*x2,     // step function
+  curve: (x1,x2)=> 1.0 + 5.5/(1 + Math.exp(-2.2*(x1 - 2))) + 0.20*x2,      // smooth sigmoid curve
+};
+let currentDataset = "sine";
+
+// Gaussian noise via Box–Muller transform (proper normal, not uniform)
+function gaussian(rng){
+  let u1 = rng(); while(u1 < 1e-12) u1 = rng();
+  const u2 = rng();
+  return Math.sqrt(-2*Math.log(u1)) * Math.cos(2*Math.PI*u2);
+}
+
+function genDataset(n, fnKey, rng, noiseStd){
+  noiseStd = noiseStd==null? 0.40 : noiseStd;
+  const f = TRUE_FN[fnKey];
+  const data = [];
+  for(let i=0;i<n;i++){
+    const x1 = rng()*4, x2 = rng()*4;
+    const y = f(x1,x2) + gaussian(rng)*noiseStd;
+    data.push({x:[x1,x2], y});
+  }
+  return data;
+}
+// global train/test (shared across sections)
+let RNG_STATE = 12345;
+let trainData = [], testData = [];
+function regenerate(seed){
+  RNG_STATE = seed || (Math.floor(Math.random()*1e9));
+  const rng = mulberry32(RNG_STATE);
+  trainData = genDataset(60, currentDataset, rng);
+  testData  = genDataset(25, currentDataset, rng);
+}
+regenerate(20241130);
+
+/* compute global y range for colouring (per dataset) */
+function yRange(){
+  let mn=Infinity, mx=-Infinity;
+  for(const d of trainData){ if(d.y<mn)mn=d.y; if(d.y>mx)mx=d.y; }
+  for(const d of testData){ if(d.y<mn)mn=d.y; if(d.y>mx)mx=d.y; }
+  return [mn, mx];
+}
+
+/* ============================================================
+   2. REGRESSION TREE  (CART, squared error, random features)
+   ============================================================ */
+/*
+   node = {
+     n, mean, mse, depth, isLeaf,
+     feature, threshold, gain, left, right   (if !isLeaf)
+   }
+   gain = SSE(parent) − SSE(left) − SSE(right), recorded per split
+   for the feature-importance chart.
+*/
+function buildTree(data, depth, opts, rng){
+  const n = data.length;
+  const yMean = mean(data.map(d=>d.y));
+  const sse = data.reduce((s,d)=>s+(d.y-yMean)*(d.y-yMean),0);
+  const node = { n, mean:yMean, mse: sse/n, depth, isLeaf:false };
+
+  // stopping rules: max_depth, min_samples_leaf, node variance ≈ 0
+  if(depth>=opts.maxDepth || n < 2*opts.minLeaf || sse < 1e-9){
+    node.isLeaf = true; return node;
+  }
+
+  const p = data[0].x.length;
+  // random feature subset
+  let feats = [...Array(p).keys()];
+  if(opts.maxFeatures < p){
+    shuffleInPlace(feats, rng);
+    feats = feats.slice(0, opts.maxFeatures);
+  }
+
+  // split search: for every candidate feature, sort the rows and scan
+  // midpoint thresholds using prefix sums (sumL, sumSqL).
+  // gain = SSE(parent) − SSE(left) − SSE(right); we maximise gain.
+  let best = null;
+  for(const f of feats){
+    const sorted = [...data].sort((a,b)=>a.x[f]-b.x[f]);
+    const sumT = sorted.reduce((s,d)=>s+d.y,0);
+    const sumSqT = sorted.reduce((s,d)=>s+d.y*d.y,0);
+    let sumL=0, sumSqL=0;
+    for(let i=0;i<sorted.length-1;i++){
+      const y = sorted[i].y;
+      sumL += y; sumSqL += y*y;
+      if(sorted[i].x[f] === sorted[i+1].x[f]) continue;
+      const nl = i+1, nr = sorted.length-nl;
+      if(nl<opts.minLeaf || nr<opts.minLeaf) continue;
+      const sumR = sumT-sumL, sumSqR = sumSqT-sumSqL;
+      const sseL = sumSqL - sumL*sumL/nl;
+      const sseR = sumSqR - sumR*sumR/nr;
+      const gain = sse - (sseL + sseR);
+      if(!best || gain > best.gain){
+        best = { feature:f, threshold:(sorted[i].x[f]+sorted[i+1].x[f])/2, gain };
+      }
+    }
+  }
+
+  // stopping rule: no positive gain
+  if(!best || best.gain <= 1e-9){ node.isLeaf = true; return node; }
+
+  const left = data.filter(d=>d.x[best.feature] <= best.threshold);
+  const right = data.filter(d=>d.x[best.feature] > best.threshold);
+  if(left.length===0 || right.length===0){ node.isLeaf = true; return node; }
+
+  node.feature = best.feature;
+  node.threshold = best.threshold;
+  node.gain = best.gain;
+  node.left = buildTree(left, depth+1, opts, rng);
+  node.right = buildTree(right, depth+1, opts, rng);
+  return node;
+}
+function predictTree(node, x){
+  while(!node.isLeaf){
+    node = x[node.feature] <= node.threshold ? node.left : node.right;
+  }
+  return node.mean;
+}
+// collect leaf regions (rectangles) for partition drawing
+function leafRegions(node, bounds){
+  // bounds = {x1Min,x1Max,x2Min,x2Max}
+  if(node.isLeaf) return [{bounds, prediction:node.mean, n:node.n}];
+  const out=[];
+  if(node.feature===0){
+    out.push(...leafRegions(node.left, {...bounds, x1Max:node.threshold}));
+    out.push(...leafRegions(node.right, {...bounds, x1Min:node.threshold}));
+  }else{
+    out.push(...leafRegions(node.left, {...bounds, x2Max:node.threshold}));
+    out.push(...leafRegions(node.right, {...bounds, x2Min:node.threshold}));
+  }
+  return out;
+}
+function countLeaves(node){ return node.isLeaf?1:countLeaves(node.left)+countLeaves(node.right); }
+function treeDepth(node){ return node.isLeaf?0:1+Math.max(treeDepth(node.left),treeDepth(node.right)); }
+
+/* ============================================================
+   3. FOREST  (bootstrap + many trees)
+   ============================================================ */
+function bootstrapIndices(n, rng){
+  const idx = new Array(n);
+  for(let i=0;i<n;i++) idx[i] = Math.floor(rng()*n);
+  return idx;
+}
+function buildForest(data, nTrees, opts, seed){
+  const n = data.length;
+  const trees = [], boots = [];
+  // Each tree gets its own deterministic seed derived only from (seed, t),
+  // so changing nTrees never changes existing trees — tree t is stable.
+  for(let t=0;t<nTrees;t++){
+    const rng = mulberry32((seed|0) + t*7919 + 1);
+    let sample, indices;
+    if(opts.bootstrap){
+      indices = bootstrapIndices(n, rng);
+      sample = indices.map(i=>data[i]);
+    }else{
+      indices = data.map((_,i)=>i);
+      sample = data;
+    }
+    trees.push(buildTree(sample, 0, opts, rng));
+    boots.push(indices);
+  }
+  return { trees, boots };
+}
+function predictForest(forest, x, upTo){
+  const k = upTo==null? forest.trees.length : Math.min(upTo, forest.trees.length);
+  let s=0; for(let i=0;i<k;i++) s += predictTree(forest.trees[i], x);
+  return s/k;
+}
+
+/* ============================================================
+   4. METRICS
+   ============================================================ */
+function metrics(data, predFn){
+  const m = mean(data.map(d=>d.y));
+  let se=0, ae=0, tv=0;
+  for(const d of data){
+    const e = d.y - predFn(d.x);
+    se += e*e; ae += Math.abs(e); tv += (d.y-m)*(d.y-m);
+  }
+  return {
+    mse: se/data.length,
+    rmse: Math.sqrt(se/data.length),
+    mae: ae/data.length,
+    r2: tv>1e-9 ? 1 - se/tv : 0,
+  };
+}
+// out-of-bag R²/MSE: each row predicted only by trees that didn't sample it
+function oobMetrics(data, forest){
+  let se=0, ae=0, tv=0, cnt=0;
+  const m = mean(data.map(d=>d.y));
+  for(let i=0;i<data.length;i++){
+    const preds=[];
+    for(let t=0;t<forest.trees.length;t++){
+      if(!forest.boots[t].includes(i)) preds.push(predictForest({trees:[forest.trees[t]]}, data[i].x));
+    }
+    if(preds.length===0) continue;
+    const pr = mean(preds);
+    const e = data[i].y - pr;
+    se += e*e; ae += Math.abs(e); tv += (data[i].y-m)*(data[i].y-m); cnt++;
+  }
+  return { mse: cnt? se/cnt:0, rmse: Math.sqrt(cnt?se/cnt:0), mae: cnt?ae/cnt:0, r2: tv>1e-9?1-se/tv:0, n:cnt };
+}
+// feature importance: sum of SSE gain per feature across all trees
+function forestImportance(forest, nFeatures){
+  const imp = new Array(nFeatures).fill(0);
+  function walk(node){
+    if(!node.isLeaf){ imp[node.feature]+=node.gain; walk(node.left); walk(node.right); }
+  }
+  for(const t of forest.trees) walk(t);
+  const tot = imp.reduce((a,b)=>a+b,0) || 1;
+  return imp.map(v=>v/tot);
+}
+/* ============================================================
+   5. THEORY LIVE ELEMENTS — importance bars + evaluation table
+   driven by the hero stage forest (first ST.vis trees).
+   ============================================================ */
+function renderTheoryLive(){
+  if(!ST.forest || ST.vis<1) return;
+  const sub={trees:ST.forest.trees.slice(0,ST.vis), boots:ST.forest.boots.slice(0,ST.vis)};
+  // feature importance bars (#theoryImp)
+  const imp=forestImportance(sub,2);
+  const impEl=$("theoryImp");
+  if(impEl) impEl.innerHTML=imp.map((v,f)=>
+    `<div class="imp-row"><span>x${f?"₂":"₁"}</span><span class="bar"><i style="width:${(v*100).toFixed(1)}%"></i></span><span>${(v*100).toFixed(1)}%</span></div>`
+  ).join("");
+  // evaluation table (#theoryTable): single tree vs forest
+  const single=ST.forest.trees[0];
+  const sTr=metrics(trainData,x=>predictTree(single,x));
+  const sTe=metrics(testData, x=>predictTree(single,x));
+  const fTr=metrics(trainData,x=>predictForest(sub,x));
+  const fTe=metrics(testData, x=>predictForest(sub,x));
+  const tbl=$("theoryTable");
+  if(tbl) tbl.querySelector("tbody").innerHTML=
+    `<tr><td><b>Single tree #1</b></td><td>${fmt(sTr.r2,3)}</td><td>${fmt(sTe.r2,3)}</td><td>${fmt(sTe.rmse,2)}</td><td>${fmt(sTe.mae,2)}</td></tr>`+
+    `<tr class="hl"><td><b>Forest (${ST.vis} trees)</b></td><td>${fmt(fTr.r2,3)}</td><td><b>${fmt(fTe.r2,3)}</b></td><td>${fmt(fTe.rmse,2)}</td><td>${fmt(fTe.mae,2)}</td></tr>`;
+}
+
+
+/* ============================================================
+   STAGE LAB (hero) — 30 trees built up front; the Trees slider
+   selects how many are used. Animations run at 60 fps via
+   requestAnimationFrame and respect prefers-reduced-motion.
+   ============================================================ */
+const MAXT = 30;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ST = {
+  T:15, depth:3, minLeaf:2, maxF:1, boot:true, speed:450,
+  sel:0, vis:15, prog:1, qx:2.0, qx2:2.0, run:0, forest:null, seed:314,
+};
+function stageOpts(){ return {maxDepth:ST.depth, minLeaf:ST.minLeaf, maxFeatures:ST.maxF, bootstrap:ST.boot}; }
+function stageBuild(){ ST.forest = buildForest(trainData, MAXT, stageOpts(), ST.seed); }
+// forest prediction averaging the first k trees (k defaults to vis)
+function stageForestPred(x, k){ k = k==null? ST.vis:k; let s=0; for(let i=0;i<k;i++) s+=predictTree(ST.forest.trees[i],x); return k>0?s/k:0; }
+
+/* ---- left panel: canvas plot (x1 vs y) ---- */
+const stCv=$("stCv"), stCx=stCv.getContext("2d"), stCw=$("stCw");
+const SPAD={l:36,r:14,t:14,b:28};
+function stGeo(){ const r=stCw.getBoundingClientRect(); return {w:r.width,h:r.height,pw:r.width-SPAD.l-SPAD.r,ph:r.height-SPAD.t-SPAD.b}; }
+function stYRange(){ const [mn,mx]=yRange(); const pad=Math.max((mx-mn)*0.10,0.5); return [mn-pad,mx+pad]; }
+function stResize(){ const r=stCw.getBoundingClientRect(), d=devicePixelRatio||1; stCv.width=Math.max(50,r.width*d); stCv.height=Math.max(50,r.height*d); stCx.setTransform(d,0,0,d,0,0); stDraw(); }
+
+function stDraw(){
+  if(!ST.forest) return;
+  const g=stGeo();
+  const [ymn,ymx]=stYRange();
+  const sx=x=>SPAD.l+x/4*g.pw;
+  const sy=y=>SPAD.t+(ymx-y)/(ymx-ymn)*g.ph;
+  stCx.clearRect(0,0,g.w,g.h);
+  // grid + axes
+  stCx.font="500 10px Consolas,monospace"; stCx.fillStyle="#64748b"; stCx.strokeStyle="rgba(148,163,184,.28)"; stCx.lineWidth=1;
+  for(let v=0;v<=4;v++){ stCx.beginPath(); stCx.moveTo(sx(v),SPAD.t); stCx.lineTo(sx(v),g.h-SPAD.b); stCx.stroke(); stCx.textAlign="center"; stCx.fillText(v,sx(v),g.h-SPAD.b+14); }
+  for(let v=Math.ceil(ymn);v<=Math.floor(ymx);v++){ stCx.beginPath(); stCx.moveTo(SPAD.l,sy(v)); stCx.lineTo(g.w-SPAD.r,sy(v)); stCx.stroke(); stCx.textAlign="right"; stCx.fillText(v,SPAD.l-6,sy(v)+3); }
+  stCx.textAlign="center"; stCx.font="700 11px Inter,sans-serif"; stCx.fillStyle="#475569"; stCx.fillText("Feature x₁",SPAD.l+g.pw/2,g.h-4);
+  stCx.strokeStyle="#cbd5e1"; stCx.strokeRect(SPAD.l,SPAD.t,g.pw,g.ph);
+  // tree prediction curves (each faint line; selected highlighted; last sweeps L→R)
+  stCx.lineJoin="round";
+  const x2f=ST.qx2;
+  const drawCurve=(fn,upTo,col,lw)=>{
+    stCx.strokeStyle=col; stCx.lineWidth=lw; stCx.beginPath();
+    for(let i=0;i<=120;i++){ const x=i/30; if(x>upTo*4+1e-9) break; const X=sx(x),Y=sy(fn([x,x2f])); i?stCx.lineTo(X,Y):stCx.moveTo(X,Y); }
+    stCx.stroke();
+  };
+  for(let k=0;k<ST.vis;k++){
+    const last = k===ST.vis-1 && ST.prog<1;
+    const col = k===ST.sel ? "rgba(217,119,6,.92)" : "rgba(79,70,229,.18)";
+    const lw  = k===ST.sel ? 2.2 : 1.3;
+    drawCurve(x=>predictTree(ST.forest.trees[k],x), last?ST.prog:1, col, lw);
+  }
+  // bold forest-mean line (recomputed after each tree → visibly smoother)
+  const fk = ST.prog>=1? ST.vis : ST.vis-1;
+  if(fk>0){ drawCurve(x=>stageForestPred(x,fk),1,"#059669",3.4); }
+  // training points (filled) + test points (hollow)
+  for(const p of trainData){ stCx.beginPath(); stCx.arc(sx(p.x[0]),sy(p.y),3.6,0,6.2832); stCx.fillStyle="rgba(79,70,229,.7)"; stCx.fill(); stCx.strokeStyle="#fff"; stCx.lineWidth=1.1; stCx.stroke(); }
+  for(const p of testData){ stCx.beginPath(); stCx.arc(sx(p.x[0]),sy(p.y),3.4,0,6.2832); stCx.strokeStyle="#d97706"; stCx.lineWidth=1.6; stCx.stroke(); }
+  // draggable dashed query line + per-tree dots + forest dot
+  const q=[ST.qx,x2f];
+  stCx.setLineDash([5,4]); stCx.strokeStyle="#0f172a"; stCx.lineWidth=1.3; stCx.beginPath(); stCx.moveTo(sx(ST.qx),SPAD.t); stCx.lineTo(sx(ST.qx),g.h-SPAD.b); stCx.stroke(); stCx.setLineDash([]);
+  for(let k=0;k<ST.vis;k++){ stCx.beginPath(); stCx.arc(sx(ST.qx),sy(predictTree(ST.forest.trees[k],q)),3,0,6.2832); stCx.fillStyle="#4f46e5"; stCx.fill(); }
+  if(fk>0){ const v=stageForestPred(q,fk); stCx.beginPath(); stCx.arc(sx(ST.qx),sy(v),7,0,6.2832); stCx.fillStyle="#059669"; stCx.fill(); stCx.strokeStyle="#fff"; stCx.lineWidth=2; stCx.stroke();
+    $("stCrumb").textContent=`x₁ = ${fmt(ST.qx)} → forest ŷ = ${fmt(v)}  (${fk} tree${fk>1?"s":""} averaged)`;
+  } else $("stCrumb").textContent="Press ▶ Grow forest to watch trees appear";
+}
+
+/* ---- right panel: selected tree SVG with query path highlighted ---- */
+function stDrawTree(){
+  if(!ST.forest) return;
+  const root=ST.forest.trees[Math.min(ST.sel,ST.forest.trees.length-1)], q=[ST.qx,ST.qx2];
+  // path taken by the query
+  const onPath=new Set(); { let n=root; onPath.add(n); while(!n.isLeaf){ n=q[n.feature]<=n.threshold?n.left:n.right; onPath.add(n); } }
+  const leaves=[]; (function c(n){ n.isLeaf?leaves.push(n):(c(n.left),c(n.right)); })(root);
+  const W=800,H=380, nodeH=42, md=treeDepth(root), gapY=md>0?(H-nodeH-24)/md:0;
+  let cur=0; const nodes=[],edges=[];
+  (function pos(n,d){
+    n._y=14+nodeH/2+d*gapY;
+    if(n.isLeaf){ n._x=leaves.length>1?30+cur*((W-60)/(leaves.length-1)):W/2; cur++; }
+    else{ pos(n.left,d+1); pos(n.right,d+1); n._x=(n.left._x+n.right._x)/2; edges.push([n,n.left],[n,n.right]); }
+    nodes.push(n);
+  })(root,0);
+  const [ymn,ymx]=yRange(), yT=y=>(y-ymn)/(ymx-ymn);
+  const wid=Math.min(128,Math.max(50,(W-30)/leaves.length-6)), fs=wid<80?9:11;
+  let h="";
+  for(const [a,b] of edges){ const my=(a._y+b._y)/2, pa=onPath.has(a)&&onPath.has(b);
+    h+=`<path class="tedge ${pa?"pa":""}" d="M${a._x} ${a._y+nodeH/2}C${a._x} ${my},${b._x} ${my},${b._x} ${b._y-nodeH/2}"/>`; }
+  for(const n of nodes){
+    const x=n._x-wid/2, y=n._y-nodeH/2, col=n.isLeaf?viridis(yT(n.mean)):"#4f46e5", pa=onPath.has(n);
+    h+=`<g class="tnode ${pa?"pa":""}" transform="translate(${x},${y})">`;
+    h+=`<rect class="tc" width="${wid}" height="${nodeH}" rx="10"/>`;
+    h+=`<rect x="1" y="1" width="${wid-2}" height="5" rx="3" fill="${col}"/>`;
+    if(n.isLeaf){
+      h+=`<text x="${wid/2}" y="22" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#0f172a" font-family="JetBrains Mono,Consolas,monospace">ŷ=${fmt(n.mean,2)}</text>`;
+      h+=`<text x="${wid/2}" y="36" text-anchor="middle" font-size="${fs-2}" fill="#64748b" font-family="JetBrains Mono,Consolas,monospace">n=${n.n}</text>`;
+    }else{
+      h+=`<text x="${wid/2}" y="22" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#0f172a" font-family="JetBrains Mono,Consolas,monospace">x${n.feature?"₂":"₁"}≤${fmt(n.threshold,2)}</text>`;
+      h+=`<text x="${wid/2}" y="36" text-anchor="middle" font-size="${fs-2}" fill="#64748b" font-family="JetBrains Mono,Consolas,monospace">n=${n.n} μ=${fmt(n.mean,1)}</text>`;
+    }
+    h+=`</g>`;
+  }
+  setSVG($("stTree"), h);
+  $("stSelT").textContent=`Tree ${ST.sel+1} / ${Math.max(1,ST.vis)}`;
+}
+
+/* ---- averaging strip: one bar per tree prediction at the query ---- */
+function stDrawAvg(){
+  if(!ST.forest) return;
+  const k=ST.prog>=1?ST.vis:ST.vis-1, q=[ST.qx,ST.qx2], bw=600/MAXT;
+  const [ymn,ymx]=stYRange();
+  let h="";
+  for(let i=0;i<k;i++){ const v=predictTree(ST.forest.trees[i],q), bh=Math.max(2,(v-ymn)/(ymx-ymn)*70);
+    h+=`<rect x="${i*bw+2}" y="${78-bh}" width="${bw-4}" height="${bh}" rx="3" fill="${i===ST.sel?"#d97706":"#818cf8"}"/>`; }
+  if(k>0){ const m=stageForestPred(q,k), y=78-(m-ymn)/(ymx-ymn)*70;
+    h+=`<line x1="0" x2="600" y1="${y}" y2="${y}" stroke="#059669" stroke-width="2" stroke-dasharray="6 4"/>`;
+    h+=`<text x="596" y="${Math.max(12,y-4)}" text-anchor="end" font-size="11" font-weight="700" fill="#047857" font-family="JetBrains Mono,Consolas,monospace">mean ${fmt(m,2)}</text>`; }
+  h+=`<text x="6" y="11" font-size="10" fill="#64748b" font-family="Inter,sans-serif">Each bar = one tree's prediction at the query · click to select</text>`;
+  setSVG($("stAvg"), h);
+}
+
+/* ---- live metrics pills (R², RMSE, MAE for forest & selected tree) ---- */
+function stMetrics(){
+  if(!ST.forest) return;
+  const k=ST.vis;
+  const sel=Math.min(ST.sel,ST.forest.trees.length-1);
+  const fTest=metrics(testData,x=>stageForestPred(x,k));
+  const tTest=metrics(testData,x=>predictTree(ST.forest.trees[sel],x));
+  $("stFR2").textContent="Forest R²: "+fmt(fTest.r2,3);
+  $("stTR2").textContent="Tree R²: "+fmt(tTest.r2,3);
+  $("stT").textContent="Trees: "+ST.vis+"/"+ST.T;
+  renderTheoryLive();
+}
+function stDrawAll(){ stDraw(); stDrawTree(); stDrawAvg(); stMetrics(); }
+function stDrawQuick(){ stDraw(); stDrawTree(); stDrawAvg(); }
+
+/* ---- grow animation: trees appear one by one, each sweeps L→R ---- */
+function stStop(){ ST.run++; }
+function stGrow(){
+  stStop(); const id=ST.run;
+  if(reducedMotion){ ST.vis=ST.T; ST.prog=1; ST.sel=Math.min(ST.sel,ST.T-1); stDrawAll(); return; }
+  ST.vis=0; ST.prog=1; ST.sel=0; stDrawAll();
+  (function next(){
+    if(id!==ST.run) return;
+    if(ST.vis>=ST.T){ ST.prog=1; stDrawAll(); return; }
+    ST.vis++; ST.prog=0; ST.sel=ST.vis-1;
+    const t0=performance.now(), dur=Math.max(160,ST.speed*0.7);
+    (function frame(now){
+      if(id!==ST.run) return;
+      ST.prog=Math.min(1,(now-t0)/dur);
+      stDrawQuick();
+      if(ST.prog<1) requestAnimationFrame(frame);
+      else { stMetrics(); setTimeout(next, Math.max(60,ST.speed*0.25)); }
+    })(t0);
+  })();
+}
+// rebuild the 30 trees (hyperparameter change) and replay a short transition
+function stRebuild(){ stageBuild(); if(reducedMotion){ ST.vis=ST.T; ST.prog=1; ST.sel=Math.min(ST.sel,ST.T-1); stDrawAll(); } else stGrow(); }
+// trees slider just selects how many are used (no rebuild)
+function stSetT(){ ST.vis=ST.T; ST.prog=1; ST.sel=Math.min(ST.sel,ST.T-1); stDrawAll(); }
+
+/* ---- stage events ---- */
+let stDrag=false;
+const stMv=e=>{ const r=stCv.getBoundingClientRect(),g=stGeo(); if(g.pw<=0) return; ST.qx=Math.max(0,Math.min(4,(e.clientX-r.left-SPAD.l)/g.pw*4)); stDrawQuick(); };
+stCv.addEventListener("pointerdown",e=>{stDrag=true;stCv.setPointerCapture(e.pointerId);stMv(e);});
+stCv.addEventListener("pointermove",e=>{if(stDrag||e.pointerType==="mouse")stMv(e);});
+stCv.addEventListener("pointerup",()=>stDrag=false);
+stCv.addEventListener("pointercancel",()=>stDrag=false);
+$("stGrow").onclick=stGrow;
+$("stAll").onclick=()=>{ ST.vis=ST.T; ST.prog=1; stDrawAll(); };
+$("stPrev").onclick=()=>{ ST.sel=(ST.sel+Math.max(1,ST.vis)-1)%Math.max(1,ST.vis); stDrawQuick(); stMetrics(); };
+$("stNext").onclick=()=>{ ST.sel=(ST.sel+1)%Math.max(1,ST.vis); stDrawQuick(); stMetrics(); };
+$("stAvg").onclick=e=>{ const r=$("stAvg").getBoundingClientRect(), k=Math.floor((e.clientX-r.left)/r.width*MAXT); if(k<ST.vis){ ST.sel=k; stDrawQuick(); stMetrics(); } };
+$("stRT").oninput=e=>{ ST.T=+e.target.value; $("stVT").textContent=e.target.value; stSetT(); };
+$("stRD").oninput=e=>{ ST.depth=+e.target.value; $("stVD").textContent=e.target.value; stRebuild(); };
+$("stRL").oninput=e=>{ ST.minLeaf=+e.target.value; $("stVL").textContent=e.target.value; stRebuild(); };
+$("stRF").oninput=e=>{ ST.maxF=+e.target.value; $("stVF").textContent=e.target.value; stRebuild(); };
+$("stBoot").onchange=e=>{ ST.boot=e.target.checked; stRebuild(); };
+$("stSpd").onchange=e=>{ ST.speed=+e.target.value; };
+$("stCsv").onclick=()=>{
+  if(!ST.forest) return;
+  const rows=["x1,x2,actual,forest_pred,tree_pred"].concat(testData.map(p=>[p.x[0],p.x[1],p.y,stageForestPred(p.x,ST.vis),predictTree(ST.forest.trees[Math.min(ST.sel,ST.forest.trees.length-1)],p.x)].map(v=>(+v).toFixed(4)).join(",")));
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv"})); a.download="forest-test-predictions.csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+// shared dataset switch (syncs stage + section 1 buttons)
+function setDataset(d){
+  currentDataset=d;
+  [...$("stDs").children].forEach(b=>b.classList.toggle("on",b.dataset.d===d));
+  regenerate(); renderAll(); stRebuild();
+}
+$("stDs").onclick=e=>{ const d=e.target.dataset.d; if(d) setDataset(d); };
+addEventListener("resize",stResize);
+new ResizeObserver(()=>stResize()).observe(stCw);
+
+/* ============================================================
+   7. RENDER EVERYTHING (initial + on dataset change)
+   ============================================================ */
+function renderAll(){
+  renderTheoryLive();
+}
+
+/* ============================================================
+   8. SCROLL: progress bar, active nav, reveal animations
+   ============================================================ */
+const progress = $("progress");
+const navLinks = [...document.querySelectorAll(".nav-links a")];
+const sections = ["t1","t2","t3","t4","t5","t6","t7","t8","t9"].map(id => $(id));
+function onScroll(){
+  const sc = window.scrollY;
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  progress.style.width = (docH>0? sc/docH*100 : 0) + "%";
+  // active section
+  let active = 0;
+  for(let i=0;i<sections.length;i++){
+    if(sections[i].getBoundingClientRect().top < 120) active = i;
+  }
+  navLinks.forEach((a,i)=> a.classList.toggle("active", i===active));
+}
+window.addEventListener("scroll", onScroll, {passive:true});
+
+// reveal on scroll
+const io = new IntersectionObserver(entries => {
+  for(const en of entries){
+    if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+  }
+}, {threshold:0.12});
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+/* ============================================================
+   9. BOOT
+   ============================================================ */
+renderAll();
+onScroll();
+// build the stage forest (30 trees) and auto-grow on load
+stageBuild();
+stResize();
+stGrow();
+
+</script>
+</body>
+</html>
