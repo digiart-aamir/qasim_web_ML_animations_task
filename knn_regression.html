@@ -122,7 +122,7 @@
     }
 
     .main {
-      flex: 1;
+      flex: none;
       display: flex;
       flex-direction: column;
       padding: 10px 0 0;
@@ -146,10 +146,10 @@
     .flow {
       flex: none;
       background: #fff;
-      height: var(--viewport-height);
+      height: calc(var(--viewport-height) - 190px);
       display: flex;
       overflow: hidden;
-      min-height: var(--viewport-height)
+      min-height: 420px
     }
 
     .chartWrap {
@@ -157,7 +157,7 @@
       position: relative;
       min-width: 0;
       height: 100%;
-      min-height: var(--viewport-height);
+      min-height: 0;
       padding: 8px clamp(8px, 1.5vw, 18px)
     }
 
@@ -167,7 +167,23 @@
       background: #fff;
       border-radius: 10px;
       text-align: center;
-      line-height: 1.6
+      line-height: 1.6;
+      flex-shrink: 0
+    }
+
+    .metrics {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 0 12px;
+      color: #475569;
+      font-size: 12px;
+      text-align: center
+    }
+
+    .metrics b {
+      color: #1E3A8A
     }
 
     .footer h2 {
@@ -211,6 +227,11 @@
       .chartWrap {
         padding: 8px 10px
       }
+
+      .flow {
+        height: calc(var(--viewport-height) - 270px);
+        min-height: 340px
+      }
     }
   </style>
 </head>
@@ -224,7 +245,7 @@
       <input type="number" id="sizeInput" min="800" max="3500" value="1900" step="1" required aria-describedby="sizeError">
       <span class="sizeError" id="sizeError" role="alert" hidden></span>
       <span class="pill">K = <b id="kVal">3</b></span>
-      <input type="range" id="kSlider" min="1" max="7" value="3" step="1">
+      <input type="range" id="kSlider" min="1" max="5" value="3" step="1">
       <button class="btnP" onclick="updatePrediction()">Update prediction</button>
       <button class="btnR" onclick="resetAll()">Reset</button>
     </div>
@@ -233,26 +254,92 @@
   <div class="main">
     <div class="steps"><span>1. <b>DATA</b> — Known houses</span><span>2. <b>DISTANCE</b> — Find the closest</span><span>3. <b>NEIGHBORS</b> — Select K houses</span><span>4. <b>PREDICTION</b> — Average their prices</span></div>
 
+    <div class="metrics" aria-live="polite">
+      <span>Training: <b>9 houses</b></span>
+      <span>Held-out test: <b>3 houses</b></span>
+      <span>3-fold CV RMSE (K=<b id="cvK">3</b>): <b id="cvRmse"></b></span>
+      <span>Test RMSE (K=<b id="testK">3</b>): <b id="testRmse"></b></span>
+    </div>
+
     <div class="flow">
       <div class="chartWrap"><canvas id="myChart"></canvas></div>
     </div>
 
     <div class="footer">
-      <h2>KNN Regression: The Core Idea</h2>
-      <p><strong>K-nearest neighbors (KNN) regression</strong> predicts a continuous value by finding the K training examples closest to a new example and averaging their target values. Here, distance is the absolute difference in house size, and the predicted price is the mean price of the nearest K houses.</p>
-      <p><strong>How to read the graph:</strong> Each blue point is a known house; its horizontal position is its size and its vertical position is its price. The red star marks the selected house size and predicted price. Gold points are the K nearest houses used in the average, and dashed lines connect those neighbors to the prediction. Adjust house size or K to see the prediction change.</p>
+      <h2>KNN Regression: Training and Evaluation</h2>
+      <p><strong>Predictor (X):</strong> house size in square feet. <strong>Response (Y):</strong> sale price in US dollars. KNN regression finds the K closest training houses by size and averages their sale prices to predict a new house's price.</p>
+      <p><strong>Train/test split:</strong> The blue training houses are used to find neighbors. Gray test houses are held out during training and used only to measure prediction error. <strong>Cross-validation:</strong> Three-fold validation repeatedly holds out parts of the training set to compare K values before final testing. The shaded vertical band shows the K-neighbor range by house size only; a circle on this two-axis plot would incorrectly include sale price in the distance calculation.</p>
+      <p>This is illustrative data. The graph shows house size on the X axis and sale price on the Y axis; hover over a point to see its values.</p>
     </div>
   </div>
 
   <script>
     const data = [
-      [1000, 50], [1200, 60], [1400, 68], [1500, 75], [1700, 85], [1800, 90],
-      [2000, 100], [2200, 115], [2400, 122], [2500, 125], [2800, 145], [3000, 155]
+      [1000, 120000], [1200, 145000], [1400, 160000], [1500, 175000],
+      [1700, 195000], [1800, 210000], [2000, 235000], [2200, 255000],
+      [2400, 275000], [2500, 290000], [2800, 330000], [3000, 350000]
     ];
+    const testIndices = new Set([2, 6, 10]);
+    const trainingData = data.filter(function (_, index) { return !testIndices.has(index); });
+    const testData = data.filter(function (_, index) { return testIndices.has(index); });
     let chart = null;
     const sizeInput = document.getElementById('sizeInput');
     const sizeError = document.getElementById('sizeError');
     const kSlider = document.getElementById('kSlider');
+
+    function findNeighbors(size, examples, count) {
+      const sorted = examples.map(function (item) {
+        return { x: item[0], y: item[1], distance: Math.abs(size - item[0]) };
+      });
+      sorted.sort(function (a, b) { return a.distance - b.distance || a.x - b.x; });
+      const kthDistance = sorted[count - 1].distance;
+      return {
+        distance: kthDistance,
+        examples: sorted.filter(function (item) { return item.distance <= kthDistance; })
+      };
+    }
+
+    function predictPrice(size, examples, count) {
+      const neighbors = findNeighbors(size, examples, count).examples;
+      return neighbors.reduce(function (sum, item) { return sum + item.y; }, 0) / neighbors.length;
+    }
+
+    function calculateRmse(validationExamples, referenceExamples, count) {
+      let squaredError = 0;
+      for (let i = 0; i < validationExamples.length; i++) {
+        const example = validationExamples[i];
+        const error = predictPrice(example[0], referenceExamples, count) - example[1];
+        squaredError += error * error;
+      }
+      return Math.sqrt(squaredError / validationExamples.length);
+    }
+
+    function calculateCrossValidationRmse(count) {
+      let squaredError = 0;
+      let predictionCount = 0;
+
+      for (let fold = 0; fold < 3; fold++) {
+        const foldValidation = trainingData.filter(function (_, index) { return index % 3 === fold; });
+        const foldTraining = trainingData.filter(function (_, index) { return index % 3 !== fold; });
+
+        for (let i = 0; i < foldValidation.length; i++) {
+          const example = foldValidation[i];
+          const error = predictPrice(example[0], foldTraining, count) - example[1];
+          squaredError += error * error;
+          predictionCount++;
+        }
+      }
+
+      return Math.sqrt(squaredError / predictionCount);
+    }
+
+    function formatUsd(value) {
+      return '$' + Math.round(value).toLocaleString('en-US');
+    }
+
+    function formatCompactUsd(value) {
+      return '$' + Math.round(value / 1000).toLocaleString('en-US') + 'k';
+    }
 
     sizeInput.addEventListener('input', function () {
       updatePrediction();
@@ -278,53 +365,233 @@
     function predict() {
       const newSize = Number(sizeInput.value);
       const K = Number(kSlider.value);
-
-      let withDist = data.map(function (item) {
-        return { x: item[0], y: item[1], dist: Math.abs(newSize - item[0]) };
+      const neighborResult = findNeighbors(newSize, trainingData, K);
+      const neighbors = neighborResult.examples;
+      const kthDistance = neighborResult.distance;
+      const predictedPrice = neighbors.reduce(function (sum, item) { return sum + item.y; }, 0) / neighbors.length;
+      const neighborSizes = new Set(neighbors.map(function (neighbor) { return neighbor.x; }));
+      const trainingPoints = trainingData.filter(function (item) { return !neighborSizes.has(item[0]); })
+        .map(function (item) { return { x: item[0], y: item[1] }; });
+      const neighborPoints = neighbors.map(function (item) { return { x: item.x, y: item.y, distance: item.distance }; });
+      const testPoints = testData.map(function (item) { return { x: item[0], y: item[1] }; });
+      const testPredictions = testData.map(function (item) {
+        return { x: item[0], y: predictPrice(item[0], trainingData, K), actualPrice: item[1] };
       });
-      withDist.sort(function (a, b) { return a.dist - b.dist; });
-      let neighbors = withDist.slice(0, K);
-      let sum = 0;
-      for (let i = 0; i < neighbors.length; i++) { sum = sum + neighbors[i].y; }
-      let pred = sum / K;
+      const testRmse = calculateRmse(testData, trainingData, K);
+      const cvRmse = calculateCrossValidationRmse(K);
+      document.getElementById('cvK').textContent = K;
+      document.getElementById('cvRmse').textContent = formatUsd(cvRmse);
+      document.getElementById('testK').textContent = K;
+      document.getElementById('testRmse').textContent = formatUsd(testRmse);
 
-      let lineDatasets = [];
-      for (let i = 0; i < neighbors.length; i++) {
-        lineDatasets.push({
-          type: 'line',
-          data: [{ x: newSize, y: pred }, { x: neighbors[i].x, y: neighbors[i].y }],
-          borderColor: 'rgba(148,163,184,0.9)',
-          borderDash: [5, 5],
-          borderWidth: 1.5,
-          pointRadius: 0,
-          fill: false,
-          showLine: true
-        });
-      }
+      const neighborhoodPlugin = {
+        id: 'knnNeighborhood',
+        beforeDatasetsDraw: function (chartInstance) {
+          const xScale = chartInstance.scales.x;
+          const yScale = chartInstance.scales.y;
+          const low = xScale.getPixelForValue(newSize - kthDistance);
+          const high = xScale.getPixelForValue(newSize + kthDistance);
+          const ctx = chartInstance.ctx;
+          const area = chartInstance.chartArea;
 
-      let allPoints = data.map(function (item) { return { x: item[0], y: item[1] }; });
-      let neighPoints = neighbors.map(function (n) { return { x: n.x, y: n.y }; });
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(area.left, area.top, area.right - area.left, area.bottom - area.top);
+          ctx.clip();
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
+          ctx.fillRect(Math.min(low, high), area.top, Math.abs(high - low), area.bottom - area.top);
+          ctx.setLineDash([6, 5]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(217, 119, 6, 0.8)';
+          [low, high].forEach(function (x) {
+            ctx.beginPath();
+            ctx.moveTo(x, area.top);
+            ctx.lineTo(x, area.bottom);
+            ctx.stroke();
+          });
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.8)';
+          testPredictions.forEach(function (point) {
+            const x = xScale.getPixelForValue(point.x);
+            ctx.beginPath();
+            ctx.moveTo(x, yScale.getPixelForValue(point.actualPrice));
+            ctx.lineTo(x, yScale.getPixelForValue(point.y));
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+      };
+      const pointValueLabelsPlugin = {
+        id: 'pointValueLabels',
+        afterDatasetsDraw: function (chartInstance) {
+          const ctx = chartInstance.ctx;
+          const area = chartInstance.chartArea;
+          const fontSize = area.width < 450 ? 9 : 11;
+          const labels = [];
+
+          chartInstance.data.datasets.forEach(function (dataset, datasetIndex) {
+            if (dataset.label === 'New-house prediction') {
+              const point = dataset.data[0];
+              const element = chartInstance.getDatasetMeta(datasetIndex).data[0];
+              labels.push({ x: element.x, y: element.y, text: 'NEW ' + formatCompactUsd(point.y), color: '#B91C1C' });
+              return;
+            }
+
+            if (dataset.label !== 'Training houses' && dataset.label !== 'K nearest neighbors' &&
+              dataset.label !== 'Held-out test houses') {
+              return;
+            }
+
+            const color = dataset.label === 'K nearest neighbors' ? '#92400E' : '#334155';
+            const meta = chartInstance.getDatasetMeta(datasetIndex);
+            dataset.data.forEach(function (point, pointIndex) {
+              const element = meta.data[pointIndex];
+              labels.push({
+                x: element.x,
+                y: element.y,
+                text: point.x.toLocaleString('en-US') + ' · ' + formatCompactUsd(point.y),
+                color: color
+              });
+            });
+          });
+
+          ctx.save();
+          ctx.font = '600 ' + fontSize + 'px Poppins, sans-serif';
+          ctx.textBaseline = 'middle';
+          const groups = [[], []];
+          labels.forEach(function (label) {
+            label.width = ctx.measureText(label.text).width;
+            label.below = label.y < (area.top + area.bottom) / 2;
+            groups[label.below ? 1 : 0].push(label);
+          });
+
+          groups.forEach(function (group, groupIndex) {
+            group.sort(function (a, b) { return a.x - b.x; });
+            const laneEnds = [];
+            group.forEach(function (label) {
+              let lane = laneEnds.findIndex(function (end) { return label.x - label.width / 2 > end + 4; });
+              if (lane === -1) { lane = laneEnds.length; }
+              laneEnds[lane] = label.x + label.width / 2;
+
+              const laneOffset = 12 + lane * (fontSize + 3);
+              const rawY = groupIndex === 1 ? label.y + laneOffset : label.y - laneOffset;
+              const y = Math.max(area.top + fontSize, Math.min(area.bottom - fontSize, rawY));
+              const x = Math.max(area.left + 2, Math.min(area.right - label.width - 2, label.x - label.width / 2));
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+              ctx.fillRect(x - 2, y - fontSize / 2 - 1, label.width + 4, fontSize + 2);
+              ctx.fillStyle = label.color;
+              ctx.fillText(label.text, x, y);
+            });
+          });
+          ctx.restore();
+        }
+      };
 
       if (chart) { chart.destroy(); }
       chart = new Chart(document.getElementById('myChart'), {
         type: 'scatter',
         data: {
-          datasets: lineDatasets.concat([
-            { label: 'Known houses', data: allPoints, backgroundColor: '#2563EB', borderColor: '#fff', borderWidth: 1.5, pointRadius: 7 },
-            { label: 'Nearest neighbors', data: neighPoints, backgroundColor: '#F59E0B', borderColor: '#000', borderWidth: 1.5, pointRadius: 11 },
-            { label: 'Prediction', data: [{ x: newSize, y: pred }], backgroundColor: '#EF4444', borderColor: '#fff', borderWidth: 2, pointRadius: 14, pointStyle: 'star' }
-          ])
+          datasets: [
+            {
+              label: 'Training houses',
+              data: trainingPoints,
+              backgroundColor: '#2563EB',
+              borderColor: '#fff',
+              borderWidth: 2,
+              pointRadius: 8,
+              pointHoverRadius: 11
+            },
+            {
+              label: 'K nearest neighbors',
+              data: neighborPoints,
+              backgroundColor: '#F59E0B',
+              borderColor: '#92400E',
+              borderWidth: 2,
+              pointRadius: 10,
+              pointHoverRadius: 13
+            },
+            {
+              label: 'Held-out test houses',
+              data: testPoints,
+              backgroundColor: '#64748B',
+              borderColor: '#fff',
+              borderWidth: 2,
+              pointRadius: 8,
+              pointStyle: 'rect'
+            },
+            {
+              label: 'Test predictions',
+              data: testPredictions,
+              backgroundColor: '#7C3AED',
+              borderColor: '#fff',
+              borderWidth: 2,
+              pointRadius: 8,
+              pointStyle: 'triangle'
+            },
+            {
+              label: 'New-house prediction',
+              data: [{ x: newSize, y: predictedPrice }],
+              backgroundColor: '#EF4444',
+              borderColor: '#fff',
+              borderWidth: 2,
+              pointRadius: 11,
+              pointStyle: 'star',
+              pointHoverRadius: 13
+            }
+          ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           animation: { duration: 600, easing: 'easeOutQuart' },
+          interaction: { mode: 'nearest', intersect: true },
           scales: {
-            x: { title: { display: true, text: 'House Size (sq ft)', font: { weight: 'bold' } }, min: 800, max: 3500, grid: { color: 'rgba(0,0,0,0.05)' } },
-            y: { title: { display: true, text: 'Price (Lakh)', font: { weight: 'bold' } }, min: 30, max: 170, grid: { color: 'rgba(0,0,0,0.05)' } }
+            x: { title: { display: true, text: 'House size (sq ft)', font: { weight: 'bold' } }, min: 800, max: 3500, grid: { color: 'rgba(0,0,0,0.05)' } },
+            y: {
+              title: { display: true, text: 'Sale price (USD)', font: { weight: 'bold' } },
+              min: 100000,
+              max: 370000,
+              ticks: { callback: function (value) { return '$' + (Number(value) / 1000).toFixed(0) + 'k'; } },
+              grid: { color: 'rgba(0,0,0,0.05)' }
+            }
           },
-          plugins: { legend: { display: false } }
-        }
+          plugins: {
+            legend: {
+              display: true,
+              position: 'bottom',
+              labels: { boxWidth: 12, padding: 12 }
+            },
+            title: {
+              display: true,
+              text: 'House size vs. sale price',
+              color: '#1E3A8A',
+              font: { weight: 'bold' },
+              padding: { bottom: 12 }
+            },
+            subtitle: {
+              display: true,
+              text: 'K = ' + K + ' · nearest-size range: ±' + kthDistance + ' sq ft · predicted new-house price: ' + formatUsd(predictedPrice),
+              color: '#475569',
+              padding: { bottom: 10 }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  const point = context.raw;
+                  if (context.dataset.label === 'New-house prediction') {
+                    return 'Predicted price for ' + point.x.toLocaleString() + ' sq ft: ' + formatUsd(point.y);
+                  }
+                  if (context.dataset.label === 'Test predictions') {
+                    return 'Test prediction for ' + point.x.toLocaleString() + ' sq ft: ' + formatUsd(point.y);
+                  }
+                  const distanceLabel = point.distance === undefined ? '' : ' · distance: ' + point.distance + ' sq ft';
+                  return point.x.toLocaleString() + ' sq ft · sale price: ' + formatUsd(point.y) + distanceLabel;
+                }
+              }
+            }
+          }
+        },
+        plugins: [neighborhoodPlugin, pointValueLabelsPlugin]
       });
     }
 
