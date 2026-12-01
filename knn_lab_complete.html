@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KNN LAB — Interactive K-Nearest Neighbors Classification + Regression</title>
+    <style>
+        :root {
+            --viewport-height: 100vh;
+            --ink: #172033;
+            --muted: #69758b;
+            --line: #e4e9f1;
+            --blue: #4263eb;
+            --violet: #7950f2;
+            --cyan: #15aabf;
+            --orange: #f08c32;
+            --green: #15966a;
+            --red: #e05260;
+            --bg: #f6f8fc;
+            --white: #fff;
+            --shadow: 0 8px 28px rgba(28, 43, 75, .055)
+        }
+
+        @supports (height: 100dvh) {
+            :root {
+                --viewport-height: 100dvh
+            }
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif
+        }
+
+        button,
+        input,
+        select {
+            font: inherit
+        }
+
+        button {
+            cursor: pointer
+        }
+
+        .topbar {
+            height: 64px;
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 clamp(16px, 4vw, 58px);
+            position: sticky;
+            top: 0;
+            z-index: 30
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            font-weight: 850;
+            letter-spacing: -.5px
+        }
+
+        .brandmark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--blue), var(--violet));
+            display: grid;
+            place-items: center;
+            color: white;
+            font-weight: 900
+        }
+
+        .brand small {
+            display: block;
+            color: var(--muted);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-top: 2px
+        }
+
+        .nav {
+            display: flex;
+            gap: 20px;
+            font-size: 11px;
+            color: #657187
+        }
+
+        .nav a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        .nav a:hover {
+            color: var(--blue)
+        }
+
+        .hero {
+            height: calc(var(--viewport-height) - 64px);
+            min-height: 0;
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column
+        }
+
+        .herohead {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 4px
+        }
+
+        .eyebrow,
+        .kicker {
+            font-size: 10px;
+            font-weight: 850;
+            letter-spacing: 1.45px;
+            color: var(--blue);
+            text-transform: uppercase
+        }
+
+        .hero h1 {
+            font-size: clamp(23px, 2.3vw, 32px);
+            letter-spacing: -1.2px;
+            margin: 4px 0
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        .live {
+            font-size: 10px;
+            color: var(--green);
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap
+        }
+
+        .live:before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            background: #20c997;
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px #20c99720
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+            flex: 1;
+            min-height: 0
+        }
+
+        .panel,
+        .graphcard,
+        .stat {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 13px;
+            box-shadow: var(--shadow)
+        }
+
+        .graphcard {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none
+        }
+
+        .graphtop {
+            padding: 12px 16px 9px;
+            border-bottom: 1px solid #edf0f5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap
+        }
+
+        .graphtitle {
+            font-size: 13px;
+            font-weight: 800
+        }
+
+        .graphhint {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .legend {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 10px;
+            color: #657187
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 5px
+        }
+
+        .swatch {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block
+        }
+
+        .plotwrap {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            padding: 4px 8px 0
+        }
+
+        .plotwrap canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+            touch-action: manipulation
+        }
+
+        .plot-readout {
+            position: absolute;
+            z-index: 2;
+            max-width: 220px;
+            padding: 8px 10px;
+            border: 1px solid #dfe5f1;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, .96);
+            box-shadow: 0 5px 18px rgba(28, 43, 75, .14);
+            color: var(--ink);
+            font-size: 10px;
+            font-weight: 750;
+            line-height: 1.55;
+            pointer-events: none
+        }
+
+        .graphfoot {
+            border-top: 1px solid #edf0f5;
+            padding: 9px 14px;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            color: var(--muted);
+            font-size: 10px
+        }
+
+        .experiment-toolbar {
+            flex: 0 0 auto;
+            padding: 8px clamp(12px, 2vw, 28px);
+            border: 0;
+            border-bottom: 1px solid var(--line);
+            border-radius: 0;
+            box-shadow: none
+        }
+
+        .experiment-toolbar > summary {
+            color: var(--blue);
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 800;
+            list-style: none
+        }
+
+        .experiment-toolbar > summary::-webkit-details-marker {
+            display: none
+        }
+
+        .experiment-toolbar[open] > summary {
+            margin-bottom: 10px
+        }
+
+        .experiment-controls {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(110px, 1fr)) auto;
+            align-items: end;
+            gap: 12px
+        }
+
+        .control {
+            margin: 0;
+            min-width: 0
+        }
+
+        .control label {
+            font-size: 10px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px
+        }
+
+        .control label strong {
+            color: var(--ink);
+            font-size: 11px
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--blue);
+            cursor: pointer
+        }
+
+        select {
+            width: 100%;
+            padding: 8px 9px;
+            border: 1px solid var(--line);
+            border-radius: 7px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 11px
+        }
+
+        .btnrow {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-self: end
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 7px;
+            padding: 8px 11px;
+            font-size: 10px;
+            font-weight: 800;
+            transition: .16s
+        }
+
+        .btn:hover {
+            transform: translateY(-1px)
+        }
+
+        .primary {
+            background: var(--blue);
+            color: #fff
+        }
+
+        .soft {
+            background: #edf1ff;
+            color: #3c56c6
+        }
+
+        .neutral {
+            background: #f1f3f7;
+            color: #586478
+        }
+
+        .check {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 10px;
+            color: #596579;
+            margin: 8px 0
+        }
+
+        .check input {
+            accent-color: var(--blue)
+        }
+
+        .view-options {
+            margin-top: 8px;
+            padding-top: 7px;
+            border-top: 1px solid var(--line)
+        }
+
+        .view-options summary {
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: 750
+        }
+
+        .view-option-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            margin-top: 8px
+        }
+
+        .view-option-list .check {
+            margin: 0
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 9px;
+            margin-top: 10px
+        }
+
+        .hero-stats {
+            width: min(100% - 28px, 1716px);
+            margin: 12px auto 0
+        }
+
+        .stat {
+            padding: 10px 13px
+        }
+
+        .statlabel {
+            font-size: 9px;
+            color: var(--muted);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .7px
+        }
+
+        .statvalue {
+            font-size: clamp(16px, 1.7vw, 22px);
+            font-weight: 850;
+            letter-spacing: -.7px;
+            margin-top: 4px;
+            white-space: nowrap
+        }
+
+        .stathint {
+            font-size: 9px;
+            color: #98a1b1;
+            margin-top: 2px
+        }
+
+        .section {
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 72px 24px
+        }
+
+        .sectionhead {
+            margin-bottom: 24px
+        }
+
+        .section h2 {
+            font-size: clamp(25px, 3vw, 36px);
+            letter-spacing: -1.1px;
+            margin: 7px 0
+        }
+
+        .intro {
+            max-width: 830px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.8;
+            margin: 0
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 13px
+        }
+
+        .card,
+        .stepcard,
+        .metriccard {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 17px
+        }
+
+        .card h3,
+        .stepcard h3,
+        .metriccard h3 {
+            font-size: 13px;
+            margin: 0 0 7px
+        }
+
+        .card p,
+        .stepcard p,
+        .metriccard p {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.75;
+            margin: 0
+        }
+
+        .formula {
+            margin-top: 12px;
+            padding: 11px 12px;
+            border-radius: 8px;
+            background: #f3f5ff;
+            color: #344ba8;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: 12px;
+            overflow-x: auto
+        }
+
+        .callout {
+            border-left: 3px solid var(--blue);
+            background: #eef2ff;
+            padding: 13px 15px;
+            border-radius: 0 9px 9px 0;
+            color: #47536b;
+            font-size: 11px;
+            line-height: 1.7;
+            margin-top: 16px
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px
+        }
+
+        .stepcard .num {
+            width: 25px;
+            height: 25px;
+            border-radius: 8px;
+            background: #edf1ff;
+            color: var(--blue);
+            display: grid;
+            place-items: center;
+            font-size: 11px;
+            font-weight: 900;
+            margin-bottom: 10px
+        }
+
+        .two {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 13px
+        }
+
+        .chartpanel {
+            padding: 16px;
+            min-height: 290px
+        }
+
+        .chartpanel h3 {
+            font-size: 13px;
+            margin: 0 0 6px
+        }
+
+        .chartpanel p {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.65;
+            margin: 0
+        }
+
+        .chartpanel canvas {
+            width: 100%;
+            height: 215px;
+            display: block;
+            margin-top: 9px
+        }
+
+        .panel {
+            padding: 17px
+        }
+
+        .panel h3 {
+            font-size: 13px;
+            margin: 0 0 8px
+        }
+
+        .panel p {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.75;
+            margin: 0
+        }
+
+        .stepper {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr;
+            gap: 13px
+        }
+
+        .steptext {
+            padding: 20px
+        }
+
+        .stepcount {
+            font-size: 10px;
+            color: var(--blue);
+            font-weight: 850;
+            letter-spacing: 1px
+        }
+
+        .steptext h3 {
+            font-size: 20px;
+            margin: 8px 0
+        }
+
+        .steptext p {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.8
+        }
+
+        .stepvisual {
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 220px;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 12px
+        }
+
+        .stepvisual canvas {
+            width: 100%;
+            height: 210px
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px
+        }
+
+        .metriccard {
+            padding: 15px
+        }
+
+        .metriccard h3 {
+            font-size: 12px
+        }
+
+        .metriccard .formula {
+            font-size: 10px
+        }
+
+        .comparegrid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px
+        }
+
+        .comparegrid .card {
+            padding: 15px
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-top: 10px
+        }
+
+        .data-table th,
+        .data-table td {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .data-table th {
+            color: var(--muted);
+            font-weight: 750
+        }
+
+        .footer {
+            border-top: 1px solid var(--line);
+            background: #fff;
+            text-align: center;
+            color: #8a94a6;
+            font-size: 10px;
+            padding: 22px
+        }
+
+        @media(max-width:960px) {
+            .experiment-controls {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+
+            .experiment-controls .btnrow {
+                grid-column: 1 / -1
+            }
+
+            .comparegrid {
+                grid-template-columns: repeat(2, 1fr)
+            }
+        }
+
+        @media(max-width:680px) {
+            .nav {
+                display: none
+            }
+
+            .experiment-toolbar {
+                padding: 8px
+            }
+
+            .experiment-toolbar[open] > summary {
+                margin-bottom: 7px
+            }
+
+            .experiment-controls {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+
+            .experiment-controls .control label {
+                margin-bottom: 3px
+            }
+
+            .experiment-controls .btnrow {
+                grid-column: 1 / -1
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr)
+            }
+
+            .cards,
+            .steps,
+            .two,
+            .stepper,
+            .metrics {
+                grid-template-columns: 1fr
+            }
+
+            .section {
+                padding: 52px 17px
+            }
+
+            .comparegrid {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .legend {
+                gap: 8px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brandmark">K</div>
+            <div>KNN LAB<small>Interactive classification + regression laboratory</small></div>
+        </div>
+        <nav class="nav"><a href="#concept">Concept</a><a href="#working">Algorithm</a><a href="#choosek">Choose K</a><a
+                href="#distance">Distances</a><a href="#comparison">Models</a><a href="#evaluation">Evaluation</a></nav>
+    </header>
+
+    <main>
+        <!-- FIRST VIEWPORT: FULL-VIEW INTERACTIVE KNN SCATTER PLOT -->
+        <section class="hero" id="lab">
+            <details class="panel experiment-toolbar">
+                <summary>Experiment controls · K = <span id="summaryK">5</span> · Query = (<span
+                        id="summaryQuery">5.0</span>, <span id="summaryQueryY">3.0</span>)</summary>
+                <div class="experiment-controls">
+                    <div class="control"><label for="kSlider">Number of neighbors (K) <strong
+                                id="kLabel">5</strong></label><input id="kSlider" type="range" min="1" max="15"
+                            value="5"></div>
+                    <div class="control"><label for="querySlider">Query input (X) <strong
+                                id="queryLabel">5.0</strong></label><input id="querySlider" type="range" min="1"
+                            max="9.5" step=".1" value="5"></div>
+                    <div class="control"><label for="queryYSlider">Query feature (Y) <strong
+                                id="queryYLabel">3</strong></label><input id="queryYSlider" type="range" min="1"
+                            max="6" step=".1" value="3"></div>
+                    <div class="control"><label for="metricSelect">Distance metric</label><select id="metricSelect" disabled>
+                            <option value="euclidean">Euclidean · normalized features</option>
+                        </select></div>
+                    <div class="control"><label for="datasetSelect">Example dataset</label><select
+                            id="datasetSelect">
+                            <option value="house">House size → Price</option>
+                            <option value="student">Study hours → Score</option>
+                            <option value="ice">Temperature → Ice cream sales</option>
+                            <option value="wave">Nonlinear sample data</option>
+                        </select></div>
+                    <div class="btnrow"><button class="btn primary" id="predictBtn">Run prediction</button><button
+                            class="btn neutral" id="resetBtn">Reset experiment</button></div>
+                </details>
+                <details class="view-options">
+                    <summary>Visualization options</summary>
+                    <div class="view-option-list">
+                        <label class="check"><input type="checkbox" id="showNeighbors" checked> Highlight nearest
+                            neighbors</label>
+                        <label class="check"><input type="checkbox" id="showDistances" checked> Show animated distance
+                            links</label>
+                        <label class="check"><input type="checkbox" id="weighted"> Use distance-weighted predictions</label>
+                    </div>
+                </details>
+            </div>
+            <div class="workspace">
+                <div class="graphcard">
+                    <div class="graphtop">
+                        <div>
+                            <div class="graphtitle">Interactive KNN classification + regression</div>
+                            <div class="graphhint">Click anywhere in the plot to place a query. The K-neighbor boundary
+                                updates as you change K; the same neighbors predict a class and numeric target.</div>
+                        </div>
+                        <div class="legend" id="mainLegend">
+                            <span><i class="swatch" style="background:#15aabf"></i>Low target</span>
+                            <span><i class="swatch" style="background:#f08c32"></i>Medium target</span>
+                            <span><i class="swatch" style="background:#7950f2"></i>High target</span>
+                            <span><i class="swatch" style="background:#4263eb"></i>Query + K boundary</span>
+                        </div>
+                    </div>
+                    <div class="plotwrap"><canvas id="mainPlot" tabindex="0" role="application"
+                            aria-label="Interactive K-nearest neighbors scatter plot. Click or tap to choose a query point."></canvas>
+                        <div class="plot-readout" id="plotReadout" hidden></div>
+                    </div>
+                    <div class="graphfoot"><span>X-axis: <b id="xAxisName">House size (100s sq ft)</b> &nbsp; · &nbsp;
+                            Y-axis: <b id="yAxisName">Bedrooms</b></span><span id="neighborSummary">Click the plot to
+                            choose a query point.</span></div>
+                </div>
+            </div>
+        </section>
+        <div class="stats hero-stats">
+            <div class="stat">
+                <div class="statlabel">Regression · predicted target</div>
+                <div class="statvalue" id="predValue">—</div>
+                <div class="stathint">Mean target among the K neighbors</div>
+            </div>
+            <div class="stat">
+                <div class="statlabel">Classification · predicted class</div>
+                <div class="statvalue" id="classValue">—</div>
+                <div class="stathint">Majority class among the same neighbors</div>
+            </div>
+            <div class="stat">
+                <div class="statlabel">K · neighbors selected</div>
+                <div class="statvalue" id="neighborValue">5</div>
+                <div class="stathint">Nearest training observations</div>
+            </div>
+            <div class="stat">
+                <div class="statlabel">K-neighbor radius</div>
+                <div class="statvalue" id="distanceValue">—</div>
+                <div class="stathint">Distance to the Kth closest point</div>
+            </div>
+        </div>
+
+        <!-- CONCEPT -->
+        <section class="section" id="concept">
+            <div class="sectionhead">
+                <div class="kicker">01 · Understand the idea</div>
+                <h2>What is KNN Regression?</h2>
+                <p class="intro">K-Nearest Neighbors (KNN) Regression is a supervised machine-learning method used to
+                    predict a continuous numerical target. It looks for the K training observations closest to a new
+                    input and uses their target values to calculate a prediction. The most common basic prediction is
+                    the arithmetic mean.</p>
+            </div>
+            <div class="cards">
+                <article class="card">
+                    <h3>Similarity-based learning</h3>
+                    <p>Points with similar feature values are treated as neighbors. A distance metric gives a numerical
+                        measure of how close two observations are.</p>
+                </article>
+                <article class="card">
+                    <h3>Non-parametric method</h3>
+                    <p>KNN does not assume that the relationship must follow a fixed straight-line equation or a
+                        particular probability distribution. It uses the examples in the training data.</p>
+                </article>
+                <article class="card">
+                    <h3>Instance-based / lazy learning</h3>
+                    <p>KNN stores the training observations. It performs most of its work when a new prediction is
+                        requested, rather than learning a compact equation during training.</p>
+                </article>
+            </div>
+            <div class="two" style="margin-top:13px">
+                <article class="panel">
+                    <h3>Why do we use KNN Regression?</h3>
+                    <p>It is easy to understand, can model nonlinear relationships, and can make predictions without
+                        assuming a specific functional shape. It is useful when similar observations tend to have
+                        similar target values.</p>
+                </article>
+                <article class="panel">
+                    <h3>What does KNN actually predict?</h3>
+                    <p>It predicts a number, such as a house price, exam score, salary, demand, or temperature. It does
+                        not select a class by majority vote in regression.</p>
+                </article>
+            </div>
+            <div class="callout"><b>One neighborhood, two outputs:</b> this interactive example uses the same K nearest
+                observations to predict a numeric target by averaging and a target category by majority vote. The
+                categories are low, medium, and high target-value groups. The plotted X and Y features are normalized
+                before calculating Euclidean distance. For illustration, the secondary feature values are generated
+                from each sample dataset; the regression and classification outputs use the displayed shared
+                neighborhood.</div>
+            <div class="formula">Basic KNN regression: ŷ(x) = (1 / K) × Σ yᵢ, where the sum uses the K nearest training
+                observations.</div>
+        </section>
+
+        <!-- WORKING -->
+        <section class="section" id="working">
+            <div class="sectionhead">
+                <div class="kicker">02 · Algorithm workflow</div>
+                <h2>How does the KNN algorithm work?</h2>
+                <p class="intro">Move through the steps to understand how the query point is compared with training data
+                    and how the shared neighbors produce both a numeric estimate and a class.</p>
+            </div>
+            <div class="stepper">
+                <div class="panel steptext">
+                    <div class="stepcount" id="stepCount">STEP 1 OF 6</div>
+                    <h3 id="stepTitle">Choose a query point and K</h3>
+                    <p id="stepDescription">A query point is the new observation whose target value we want to predict.
+                        K determines how many nearby training observations will be used.</p>
+                    <div class="btnrow" style="margin-top:15px"><button class="btn soft"
+                            id="prevStep">Previous</button><button class="btn primary" id="nextStep">Next step</button>
+                    </div>
+                </div>
+                <div class="stepvisual"><canvas id="stepPlot"></canvas></div>
+            </div>
+            <div class="cards" style="margin-top:13px">
+                <article class="card">
+                    <h3>Step 1 · Select K</h3>
+                    <p>Choose the number of neighbors. A small K is more local; a larger K averages over a wider region.
+                    </p>
+                </article>
+                <article class="card">
+                    <h3>Step 2 · Calculate distances</h3>
+                    <p>Measure the distance from the query point to every training observation using Euclidean,
+                        Manhattan, or Minkowski distance.</p>
+                </article>
+                <article class="card">
+                    <h3>Step 3 · Sort the distances</h3>
+                    <p>Arrange all training observations from smallest distance to largest distance.</p>
+                </article>
+                <article class="card">
+                    <h3>Step 4 · Select K neighbors</h3>
+                    <p>Choose the K observations with the smallest distances. These are the nearest neighbors.</p>
+                </article>
+                <article class="card">
+                    <h3>Step 5 · Average target values</h3>
+                    <p>Take the target values of the selected neighbors and calculate their mean, or a weighted mean.
+                    </p>
+                </article>
+                <article class="card">
+                    <h3>Step 6 · Make prediction</h3>
+                    <p>Return the calculated number as the predicted target for the query point.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- CHOOSING K -->
+        <section class="section" id="choosek">
+            <div class="sectionhead">
+                <div class="kicker">03 · Choosing the model setting</div>
+                <h2>Choosing the optimal value of K</h2>
+                <p class="intro">The value of K controls how many neighbors contribute to a prediction. A good value
+                    balances local detail with stability. The best value depends on the data and should be selected
+                    using validation.</p>
+            </div>
+            <div class="cards">
+                <article class="card">
+                    <h3>Small K · High flexibility</h3>
+                    <p>Predictions depend on very few observations. The model can follow local detail, but may also
+                        react strongly to noise and outliers. This can cause overfitting.</p>
+                </article>
+                <article class="card">
+                    <h3>Large K · More smoothing</h3>
+                    <p>More observations contribute to each prediction. The curve is usually smoother, but a very large
+                        K can hide local patterns and cause underfitting.</p>
+                </article>
+                <article class="card">
+                    <h3>Choose K with validation</h3>
+                    <p>Try several candidate K values and compare their validation errors. Do not assume one fixed K is
+                        best for every dataset.</p>
+                </article>
+            </div>
+            <div class="two" style="margin-top:14px">
+                <div class="panel chartpanel">
+                    <h3>Cross-validation RMSE by neighbor count</h3>
+                    <p>Five-fold cross-validation on the selected sample dataset. Lower average RMSE is better.</p>
+                    <canvas id="cvChart"></canvas>
+                    <div id="cvBest" class="callout">Calculating cross-validation results…</div>
+                </div>
+                <div class="panel">
+                    <h3>How K-Fold Cross-Validation works</h3>
+                    <p><b>1.</b> Divide the training dataset into K folds.<br><b>2.</b> Hold one fold out for
+                        validation.<br><b>3.</b> Train the KNN predictor using the other folds.<br><b>4.</b> Predict the
+                        held-out fold and calculate its error.<br><b>5.</b> Repeat until every fold has been used for
+                        validation.<br><b>6.</b> Average the fold errors for each candidate neighbor count.</p>
+                    <div class="formula">CV RMSE = average of the RMSE values across folds</div>
+                    <p style="margin-top:10px">The selected neighbor count is the one with the lowest mean validation
+                        RMSE in this experiment.</p>
+                </div>
+            </div>
+            <div class="two" style="margin-top:14px">
+                <div class="panel chartpanel">
+                    <h3>Elbow-method view</h3>
+                    <p>Look for a bend where improvement starts to slow. The elbow is a visual heuristic, not a
+                        guaranteed optimum.</p><canvas id="elbowChart"></canvas>
+                </div>
+                <div class="panel">
+                    <h3>Underfitting and overfitting</h3>
+                    <p><b>Overfitting:</b> a model responds too closely to the training observations, including random
+                        noise. Very small K may contribute to this behavior.<br><br><b>Underfitting:</b> a model is too
+                        simple to represent important structure. Very large K may oversmooth the
+                        predictions.<br><br>Cross-validation helps estimate how well different K values generalize to
+                        unseen observations.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- DISTANCES -->
+        <section class="section" id="distance">
+            <div class="sectionhead">
+                <div class="kicker">04 · Measuring similarity</div>
+                <h2>Distance metrics used in KNN</h2>
+                <p class="intro">KNN needs a definition of distance to decide which observations are closest. The main
+                    scatter plot uses two normalized input features with Euclidean distance, so its K-neighbor boundary
+                    is a circle. These examples compare Euclidean, Manhattan, and Minkowski distance in two dimensions.</p>
+            </div>
+            <div class="two">
+                <article class="panel chartpanel">
+                    <h3>Euclidean distance · Straight line</h3>
+                    <p>Measures the direct straight-line distance between two points.</p><canvas
+                        id="euclidChart"></canvas>
+                    <div class="formula">d = √Σ(xᵢ − zᵢ)²</div>
+                </article>
+                <article class="panel chartpanel">
+                    <h3>Manhattan distance · Taxicab path</h3>
+                    <p>Adds the absolute movement along each axis: horizontal plus vertical distance.</p><canvas
+                        id="manhattanChart"></canvas>
+                    <div class="formula">d = Σ|xᵢ − zᵢ|</div>
+                </article>
+            </div>
+            <div class="two" style="margin-top:13px">
+                <article class="panel chartpanel">
+                    <h3>Minkowski distance · Generalized distance</h3>
+                    <p>A flexible formula. Change p to move between Manhattan and Euclidean distance.</p><label
+                        class="control" style="display:block;margin-top:12px"><span
+                            style="font-size:10px;color:var(--muted)">Minkowski p value: <b
+                                id="pLabel">3</b></span><input id="pSlider" type="range" min="1" max="6" step=".5"
+                            value="3"></label><canvas id="minkowskiChart"></canvas>
+                    <div class="formula">d = (Σ|xᵢ − zᵢ|ᵖ)^(1/p)</div>
+                </article>
+                <article class="panel">
+                    <h3>Why feature scaling matters</h3>
+                    <p>When a dataset has multiple features, one feature might be measured in thousands while another is
+                        measured between zero and one. Without scaling, the large-range feature can dominate distance.
+                        Standardization or normalization should be fitted on training data and then applied to
+                        validation and test data.</p>
+                    <div class="callout">The main scatter plot uses normalized Euclidean distance, making the K-neighbor
+                        boundary a circle. Manhattan and Minkowski distances use different geometries and would change
+                        that boundary shape.</div>
+                </article>
+            </div>
+        </section>
+
+        <!-- MODEL COMPARISON -->
+        <section class="section" id="comparison">
+            <div class="sectionhead">
+                <div class="kicker">05 · Compare regression approaches</div>
+                <h2>KNN versus other regression models</h2>
+                <p class="intro">These are separate regression algorithms, not stages inside KNN. The plot below fits
+                    several simple models to the same generated one-feature dataset so their prediction shapes can be
+                    compared. The main interactive plot separately uses two features for its shared classification and
+                    regression neighborhood.</p>
+            </div>
+            <div class="panel chartpanel">
+                <h3>Regression model prediction comparison</h3>
+                <p>Generated nonlinear sample data. KNN, linear, polynomial and decision-tree regressors are fitted
+                    independently to the same observations.</p><canvas id="modelChart" style="height:300px"></canvas>
+                <div class="legend" style="margin-top:8px"><span><i class="swatch"
+                            style="background:#4263eb"></i>KNN</span><span><i class="swatch"
+                            style="background:#15aabf"></i>Linear</span><span><i class="swatch"
+                            style="background:#7950f2"></i>Polynomial (degree 2)</span><span><i class="swatch"
+                            style="background:#f08c32"></i>Decision tree</span><span><i class="swatch"
+                            style="background:#aab5c6"></i>Observed data</span></div>
+            </div>
+            <div class="comparegrid" style="margin-top:13px">
+                <article class="card">
+                    <h3>KNN Regression</h3>
+                    <p>Uses nearby observations. It can form flexible local prediction patterns. Its behavior depends on
+                        K, distance choice and feature scaling.</p>
+                </article>
+                <article class="card">
+                    <h3>Linear Regression</h3>
+                    <p>Fits a straight-line relationship. It is simple to interpret and works well when the relationship
+                        is approximately linear.</p>
+                </article>
+                <article class="card">
+                    <h3>Polynomial Regression</h3>
+                    <p>Adds powers of input features, such as x², to represent curved patterns. Higher degree can
+                        overfit if not controlled.</p>
+                </article>
+                <article class="card">
+                    <h3>Decision Tree Regression</h3>
+                    <p>Splits the feature space into regions and predicts a value in each region. Its one-feature
+                        prediction curve often looks like steps.</p>
+                </article>
+            </div>
+            <div class="panel" style="margin-top:13px">
+                <h3>Multiple Linear Regression</h3>
+                <p>Multiple Linear Regression uses two or more input features to predict one continuous target. For
+                    example, house price may depend on floor area, number of rooms, property age and other measurements.
+                    KNN can also use multiple features: it calculates distance across all selected features after
+                    appropriate scaling. The main graph uses two features and normalizes them before distance
+                    calculation.</p>
+            </div>
+        </section>
+
+        <!-- EVALUATION -->
+        <section class="section" id="evaluation">
+            <div class="sectionhead">
+                <div class="kicker">06 · Check prediction quality</div>
+                <h2>Regression model evaluation</h2>
+                <p class="intro">A model should be evaluated on observations held out from training and model selection.
+                    The following metrics summarize different aspects of prediction error.</p>
+            </div>
+            <div class="metrics">
+                <article class="metriccard">
+                    <h3>MAE · Mean Absolute Error</h3>
+                    <p>Average absolute difference between actual and predicted values. It is easy to interpret in the
+                        target's units.</p>
+                    <div class="formula">MAE = mean(|y − ŷ|)</div>
+                </article>
+                <article class="metriccard">
+                    <h3>MSE · Mean Squared Error</h3>
+                    <p>Average squared prediction error. Large errors receive a stronger penalty because errors are
+                        squared.</p>
+                    <div class="formula">MSE = mean((y − ŷ)²)</div>
+                </article>
+                <article class="metriccard">
+                    <h3>RMSE · Root Mean Squared Error</h3>
+                    <p>Square root of MSE. It is expressed in the same units as the target variable.</p>
+                    <div class="formula">RMSE = √MSE</div>
+                </article>
+                <article class="metriccard">
+                    <h3>R² · Coefficient of determination</h3>
+                    <p>Compares prediction error with the variation around the target mean. On test data, R² can be
+                        negative.</p>
+                    <div class="formula">R² = 1 − SSres / SStot</div>
+                </article>
+            </div>
+            <div class="two" style="margin-top:13px">
+                <div class="panel chartpanel">
+                    <h3>Actual versus predicted · Holdout sample</h3>
+                    <p>Points close to the diagonal represent predictions close to actual values.</p><canvas
+                        id="actualChart"></canvas>
+                </div>
+                <div class="panel chartpanel">
+                    <h3>Residual plot · Holdout sample</h3>
+                    <p>A residual is actual minus predicted. Patterns may indicate model bias or missing structure.</p>
+                    <canvas id="residualChart"></canvas>
+                </div>
+            </div>
+            <div class="panel" style="margin-top:13px">
+                <h3>Live holdout evaluation for the sample dataset</h3>
+                <p>The sample is split into training and test observations. KNN is fitted on the training portion only;
+                    the values below are recalculated when the selected dataset or K changes.</p>
+                <div class="stats" style="margin-top:12px">
+                    <div class="stat">
+                        <div class="statlabel">Test MAE</div>
+                        <div class="statvalue" id="maeValue">—</div>
+                    </div>
+                    <div class="stat">
+                        <div class="statlabel">Test MSE</div>
+                        <div class="statvalue" id="mseValue">—</div>
+                    </div>
+                    <div class="stat">
+                        <div class="statlabel">Test RMSE</div>
+                        <div class="statvalue" id="rmseValue">—</div>
+                    </div>
+                    <div class="stat">
+                        <div class="statlabel">Test R²</div>
+                        <div class="statvalue" id="r2Value">—</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="footer">KNN LAB · Interactive K-Nearest Neighbors Classification + Regression Learning Environment · HTML, CSS and
+        Vanilla JavaScript</footer>
+
+    <script>
+        (() => {
+            "use strict";
+            const $ = id => document.getElementById(id);
+            const COLORS = { blue: "#4263eb", violet: "#7950f2", orange: "#f08c32", cyan: "#15aabf", green: "#15966a", muted: "#8792a5", grid: "#edf0f5", point: "#aab5c6" };
+            const DATASETS = {
+                house: { xname: "House size (100s sq ft)", yname: "Price ($1000s)", points: [[1, 115], [1.4, 130], [1.8, 145], [2.1, 150], [2.5, 165], [2.8, 172], [3.1, 190], [3.4, 185], [3.8, 205], [4.1, 218], [4.4, 225], [4.8, 235], [5.1, 248], [5.4, 245], [5.8, 270], [6.1, 280], [6.5, 292], [6.8, 300], [7.2, 315], [7.6, 330], [8, 338], [8.4, 355], [9, 365], [9.5, 390]] },
+                student: { xname: "Study hours", yname: "Exam score", points: [[.5, 32], [1, 38], [1.4, 42], [1.8, 45], [2.2, 48], [2.5, 53], [2.9, 56], [3.2, 59], [3.6, 60], [4, 66], [4.3, 68], [4.7, 71], [5, 73], [5.4, 77], [5.8, 79], [6.1, 82], [6.5, 84], [6.9, 86], [7.3, 89], [7.7, 91], [8.1, 93], [8.5, 94], [9, 96], [9.5, 98]] },
+                ice: { xname: "Temperature (°C)", yname: "Ice cream sales (units)", points: [[1, 12], [1.5, 15], [2, 18], [2.5, 20], [3, 24], [3.5, 28], [4, 31], [4.5, 34], [5, 37], [5.5, 41], [6, 45], [6.5, 49], [7, 53], [7.5, 58], [8, 62], [8.5, 67], [9, 72], [9.5, 78], [10, 83], [10.5, 88], [11, 94], [11.5, 100], [12, 105], [12.5, 112]] },
+                wave: { xname: "Input feature (X)", yname: "Target value (Y)", points: Array.from({ length: 27 }, (_, i) => { let x = .4 + i * .36; return [x, 50 + 15 * Math.sin(x * 1.12) + x * 2.3 + ((i * 17) % 7 - 3) * 1.15] }) }
+            };
+            let datasetKey = "house", points = [], plotPoints = [], plotClassNames = ["Low", "Medium", "High"], plotClicked = false, anim = 0, stepIndex = 0;
+            const mainCanvas = $("mainPlot"), mainCtx = mainCanvas.getContext("2d");
+            let lastMainGeometry = null;
+            const CLASS_COLORS = [COLORS.cyan, COLORS.orange, COLORS.violet];
+            const STEPS = [
+                ["Choose a query point and K", "A query point is the new observation whose target value we want to predict. K determines how many nearby training observations will contribute to the prediction."],
+                ["Calculate distances", "Calculate the distance from the query input to every training observation. The selected metric defines how closeness is measured."],
+                ["Sort observations by distance", "Arrange the observations from the smallest distance to the largest distance. The nearest observations appear first in this ordered list."],
+                ["Select the K nearest neighbors", "Take the first K observations from the sorted list. These observations are the local neighborhood used for prediction."],
+                ["Calculate the average target", "For ordinary KNN regression, add the selected neighbors' target values and divide by K. A weighted version gives closer neighbors more influence."],
+                ["Produce the numerical prediction", "The calculated mean is the predicted target for the query input. The regression curve repeats this process at many input positions."]
+            ];
+            function getPoints() { return points.map((p, i) => ({ x: p[0], y: p[1], id: i })); }
+            function metricDistance(a, b, metric, p = 3) { const d = Math.abs(a - b); if (metric === "manhattan") return d; if (metric === "minkowski") return Math.pow(Math.pow(d, p), 1 / p); return d; }
+            function getNeighbors(q, k, source = points, metric = $("metricSelect").value) { return source.map((p, i) => ({ x: p[0], y: p[1], id: i, d: metricDistance(p[0], q, metric) })).sort((a, b) => a.d - b.d).slice(0, Math.min(k, source.length)); }
+            function predict(q, k, source = points, weighted = $("weighted").checked, metric = $("metricSelect").value) {
+                const ns = getNeighbors(q, k, source, metric); if (!ns.length) return 0;
+                if (!weighted) return ns.reduce((s, p) => s + p.y, 0) / ns.length;
+                const zero = ns.filter(p => p.d < 1e-10); if (zero.length) return zero.reduce((s, p) => s + p.y, 0) / zero.length;
+                let num = 0, den = 0; ns.forEach(p => { let w = 1 / p.d; num += w * p.y; den += w }); return num / den;
+            }
+            function secondaryFeature() {
+                if (datasetKey === "house") return { name: "Bedrooms", values: points.map((p, i) => Math.min(6, Math.max(1, Math.round(p[0] * .55) + (i % 3 === 0 ? 1 : 0)))) };
+                if (datasetKey === "student") return { name: "Sleep hours", values: points.map((_, i) => 5.5 + (i * 7 % 8) * .45) };
+                if (datasetKey === "ice") return { name: "Promotion index", values: points.map((_, i) => 1 + (i * 7 % 10)) };
+                return { name: "Second input feature", values: points.map((p, i) => 5 + 2.4 * Math.sin(p[0] * 1.6) + (i * 13 % 5) * .8) };
+            }
+            function buildPlotPoints() {
+                const feature = secondaryFeature(), sortedTargets = points.map(p => p[1]).sort((a, b) => a - b);
+                const lowCut = sortedTargets[Math.floor(sortedTargets.length / 3)], highCut = sortedTargets[Math.floor(sortedTargets.length * 2 / 3)];
+                plotClassNames = datasetKey === "house" ? ["Affordable", "Mid-range", "Premium"] : ["Low", "Medium", "High"];
+                plotPoints = points.map((p, i) => ({ x: p[0], y: feature.values[i], target: p[1], id: i, classIndex: p[1] <= lowCut ? 0 : p[1] <= highCut ? 1 : 2 }));
+                return feature.name;
+            }
+            function featureRanges(source = plotPoints) {
+                const xs = source.map(p => p.x), ys = source.map(p => p.y);
+                return { xmin: Math.min(...xs), xmax: Math.max(...xs), ymin: Math.min(...ys), ymax: Math.max(...ys), xrange: Math.max(...xs) - Math.min(...xs) || 1, yrange: Math.max(...ys) - Math.min(...ys) || 1 };
+            }
+            function getPlotNeighbors(qx, qy, k) {
+                const r = featureRanges();
+                return plotPoints.map(p => ({ ...p, d: Math.hypot((p.x - qx) / r.xrange, (p.y - qy) / r.yrange) }))
+                    .sort((a, b) => a.d - b.d).slice(0, Math.min(k, plotPoints.length));
+            }
+            function currentPlot() {
+                const qx = +$("querySlider").value, qy = +$("queryYSlider").value, k = +$("kSlider").value;
+                const ns = getPlotNeighbors(qx, qy, k), weighted = $("weighted").checked;
+                let pred = 0, weightSum = 0;
+                const classVotes = [0, 0, 0];
+                ns.forEach(p => {
+                    const weight = weighted ? (p.d < 1e-10 ? 1 : 1 / p.d) : 1;
+                    pred += p.target * weight;
+                    weightSum += weight;
+                    classVotes[p.classIndex] += weight;
+                });
+                if (weighted && ns.some(p => p.d < 1e-10)) {
+                    const exact = ns.filter(p => p.d < 1e-10);
+                    pred = exact.reduce((sum, p) => sum + p.target, 0) / exact.length;
+                    classVotes.fill(0);
+                    exact.forEach(p => classVotes[p.classIndex]++);
+                    weightSum = 1;
+                }
+                let classIndex = classVotes.indexOf(Math.max(...classVotes));
+                if (classVotes.filter(v => v === classVotes[classIndex]).length > 1) classIndex = ns[0].classIndex;
+                return { qx, qy, k, ns, pred: pred / weightSum, classIndex, radius: ns.length ? ns[ns.length - 1].d : 0 };
+            }
+            function current() { const q = + $("querySlider").value, k = +$("kSlider").value, ns = getNeighbors(q, k), pred = predict(q, k); return { q, k, ns, pred, meanD: ns.reduce((s, p) => s + p.d, 0) / ns.length }; }
+            function canvasSetup(c) { const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1, w = Math.max(1, r.width), h = Math.max(1, r.height); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d) } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); return { g, w, h }; }
+            function bounds(source = points) { let xs = source.map(p => p[0]), ys = source.map(p => p[1]); let xr = Math.max(...xs) - Math.min(...xs) || 1, yr = Math.max(...ys) - Math.min(...ys) || 1; return { xmin: Math.min(...xs) - xr * .08, xmax: Math.max(...xs) + xr * .08, ymin: Math.min(...ys) - yr * .12, ymax: Math.max(...ys) + yr * .12 }; }
+            function drawAxes(g, w, h, pad, b, labelX = "", labelY = "") {
+                const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b; g.clearRect(0, 0, w, h); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.font = "10px system-ui"; g.strokeStyle = COLORS.grid; g.lineWidth = 1; g.fillStyle = COLORS.muted;
+                for (let i = 0; i <= 5; i++) { let yy = pad.t + ph * i / 5, val = b.ymax - (b.ymax - b.ymin) * i / 5; g.beginPath(); g.moveTo(pad.l, yy); g.lineTo(w - pad.r, yy); g.stroke(); g.textAlign = "right"; g.fillText(val.toFixed(0), pad.l - 8, yy + 3) }
+                for (let i = 0; i <= 5; i++) { let xx = pad.l + pw * i / 5, val = b.xmin + (b.xmax - b.xmin) * i / 5; g.beginPath(); g.moveTo(xx, pad.t); g.lineTo(xx, pad.t + ph); g.stroke(); g.textAlign = "center"; g.fillText(val.toFixed(1), xx, pad.t + ph + 17) }
+                g.fillStyle = "#647087"; g.font = "10px system-ui"; g.textAlign = "center"; g.fillText(labelX, pad.l + pw / 2, h - 5); g.save(); g.translate(12, pad.t + ph / 2); g.rotate(-Math.PI / 2); g.fillText(labelY, 0, 0); g.restore();
+                return { X: x => pad.l + (x - b.xmin) / (b.xmax - b.xmin) * pw, Y: y => pad.t + ph - (y - b.ymin) / (b.ymax - b.ymin) * ph, pw, ph };
+            }
+            function mainGeometry(g, w, h) {
+                const pad = { l: 56, r: 18, t: 16, b: 40 }, r = featureRanges();
+                const left = pad.l, top = pad.t, plotWidth = Math.max(1, w - pad.l - pad.r), plotHeight = Math.max(1, h - pad.t - pad.b);
+                const xMin = r.xmin - r.xrange * .07, xMax = r.xmax + r.xrange * .07;
+                const yMin = r.ymin - r.yrange * .07, yMax = r.ymax + r.yrange * .07;
+                const xViewRange = xMax - xMin, yViewRange = yMax - yMin;
+                g.clearRect(0, 0, w, h); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+                g.font = "10px system-ui"; g.strokeStyle = COLORS.grid; g.lineWidth = 1; g.fillStyle = COLORS.muted;
+                for (let i = 0; i <= 5; i++) {
+                    const t = i / 5, x = left + plotWidth * t, y = top + plotHeight * t;
+                    g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + plotHeight); g.stroke();
+                    g.beginPath(); g.moveTo(left, y); g.lineTo(left + plotWidth, y); g.stroke();
+                    g.textAlign = "center"; g.fillText((xMin + xViewRange * t).toFixed(1), x, top + plotHeight + 16);
+                    g.textAlign = "right"; g.fillText((yMax - yViewRange * t).toFixed(1), left - 7, y + 3);
+                }
+                g.fillStyle = "#647087"; g.font = "10px system-ui"; g.textAlign = "center";
+                g.fillText(DATASETS[datasetKey].xname, left + plotWidth / 2, h - 5);
+                g.save(); g.translate(12, top + plotHeight / 2); g.rotate(-Math.PI / 2); g.fillText($("yAxisName").textContent, 0, 0); g.restore();
+                return {
+                    left, top, plotWidth, plotHeight, ranges: r,
+                    xScale: plotWidth / xViewRange, yScale: plotHeight / yViewRange,
+                    X: x => left + (x - xMin) / xViewRange * plotWidth,
+                    Y: y => top + plotHeight - (y - yMin) / yViewRange * plotHeight,
+                    invertX: px => xMin + Math.max(0, Math.min(1, (px - left) / plotWidth)) * xViewRange,
+                    invertY: py => yMin + (1 - Math.max(0, Math.min(1, (py - top) / plotHeight))) * yViewRange
+                };
+            }
+            function drawMain() {
+                const { g, w, h } = canvasSetup(mainCanvas), m = mainGeometry(g, w, h), s = currentPlot(), qX = m.X(s.qx), qY = m.Y(s.qy);
+                lastMainGeometry = m;
+                g.save(); g.beginPath(); g.rect(m.left, m.top, m.plotWidth, m.plotHeight); g.clip();
+                g.beginPath(); g.ellipse(qX, qY, Math.max(2, s.radius * m.ranges.xrange * m.xScale), Math.max(2, s.radius * m.ranges.yrange * m.yScale), 0, 0, Math.PI * 2);
+                g.fillStyle = "rgba(66,99,235,.08)"; g.fill(); g.strokeStyle = "rgba(66,99,235,.8)"; g.lineWidth = 2; g.stroke();
+                if ($("showDistances").checked) s.ns.forEach((p, i) => {
+                    g.save(); g.setLineDash([4, 4]); g.lineDashOffset = -anim * (i % 2 ? 1 : -1);
+                    g.strokeStyle = "rgba(66,99,235,.28)"; g.lineWidth = 1; g.beginPath(); g.moveTo(qX, qY); g.lineTo(m.X(p.x), m.Y(p.y)); g.stroke(); g.restore();
+                });
+                plotPoints.forEach(p => {
+                    const selected = $("showNeighbors").checked && s.ns.some(n => n.id === p.id);
+                    g.beginPath(); g.arc(m.X(p.x), m.Y(p.y), selected ? 6 : 4.5, 0, Math.PI * 2);
+                    g.fillStyle = CLASS_COLORS[p.classIndex]; g.fill();
+                    g.strokeStyle = selected ? "#172033" : "#fff"; g.lineWidth = selected ? 2 : 1.3; g.stroke();
+                });
+                g.beginPath(); g.arc(qX, qY, 7, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
+                g.strokeStyle = COLORS.blue; g.lineWidth = 3; g.stroke();
+                g.restore();
+                g.fillStyle = COLORS.blue; g.font = "bold 10px system-ui"; g.textAlign = qX > w * .72 ? "right" : "left";
+                g.fillText(`Query · K = ${s.k}`, qX > w * .72 ? qX - 11 : qX + 11, Math.max(13, qY - 11));
+            }
+            function updatePlotLegend() {
+                const legend = $("mainLegend");
+                legend.replaceChildren();
+                plotClassNames.forEach((name, i) => {
+                    const item = document.createElement("span"), swatch = document.createElement("i");
+                    swatch.className = "swatch"; swatch.style.background = CLASS_COLORS[i];
+                    item.append(swatch, document.createTextNode(`${name} class`)); legend.append(item);
+                });
+                const neighbors = document.createElement("span"), outline = document.createElement("i");
+                outline.className = "swatch"; outline.style.background = "#fff"; outline.style.border = "2px solid #172033";
+                neighbors.append(outline, document.createTextNode("K nearest points")); legend.append(neighbors);
+                const boundary = document.createElement("span"), marker = document.createElement("i");
+                marker.className = "swatch"; marker.style.background = COLORS.blue;
+                boundary.append(marker, document.createTextNode("Query + K-neighbor circle")); legend.append(boundary);
+            }
+            function drawMainStats() {
+                const s = currentPlot();
+                $("kLabel").textContent = s.k; $("queryLabel").textContent = s.qx.toFixed(1); $("queryYLabel").textContent = s.qy.toFixed(1);
+                $("predValue").textContent = s.pred.toFixed(2); $("classValue").textContent = plotClassNames[s.classIndex];
+                $("neighborValue").textContent = s.k; $("distanceValue").textContent = s.radius.toFixed(3);
+                $("summaryK").textContent = s.k; $("summaryQuery").textContent = s.qx.toFixed(1); $("summaryQueryY").textContent = s.qy.toFixed(1);
+                $("neighborSummary").textContent = `K = ${s.k} · predicted ${s.pred.toFixed(2)} · class: ${plotClassNames[s.classIndex]} · ${plotPoints.length} observations`;
+                if (plotClicked) {
+                    const readout = $("plotReadout");
+                    readout.textContent = `K = ${s.k} nearest neighbors · ${DATASETS[datasetKey].yname}: ${s.pred.toFixed(2)} · Class: ${plotClassNames[s.classIndex]}`;
+                    readout.hidden = false;
+                }
+            }
+            function positionPlotReadout() {
+                if (!plotClicked || !lastMainGeometry) return;
+                const readout = $("plotReadout"), canvasRect = mainCanvas.getBoundingClientRect(), wrapRect = mainCanvas.parentElement.getBoundingClientRect();
+                const s = currentPlot(), x = canvasRect.left - wrapRect.left + lastMainGeometry.X(s.qx) + 12, y = canvasRect.top - wrapRect.top + lastMainGeometry.Y(s.qy) + 12;
+                readout.style.left = `${Math.max(4, Math.min(wrapRect.width - readout.offsetWidth - 4, x))}px`;
+                readout.style.top = `${Math.max(4, Math.min(wrapRect.height - readout.offsetHeight - 4, y))}px`;
+            }
+            function drawAll() { drawMainStats(); drawMain(); positionPlotReadout(); drawCV(); drawModels(); drawEvaluation(); }
+            function loadDataset() {
+                datasetKey = $("datasetSelect").value; points = DATASETS[datasetKey].points.map(p => [...p]);
+                const min = Math.min(...points.map(p => p[0])), max = Math.max(...points.map(p => p[0]));
+                $("querySlider").min = min; $("querySlider").max = max; $("querySlider").value = ((min + max) / 2).toFixed(1);
+                $("xAxisName").textContent = DATASETS[datasetKey].xname; $("yAxisName").textContent = buildPlotPoints();
+                const r = featureRanges(); $("queryYSlider").min = r.ymin; $("queryYSlider").max = r.ymax;
+                $("queryYSlider").value = ((r.ymin + r.ymax) / 2).toFixed(1);
+                plotClicked = false; $("plotReadout").hidden = true; updatePlotLegend(); drawAll();
+            }
+            function animation() { anim = (anim + .6) % 1000; drawMain(); requestAnimationFrame(animation) }
+            // Generic line chart utility.
+            function chartLine(canvasId, series, opts = {}) {
+                const c = $(canvasId), { g, w, h } = canvasSetup(c), pad = opts.pad || { l: 39, r: 12, t: 13, b: 29 };
+                const all = series.flatMap(s => s.data); if (!all.length) return;
+                let xmin = opts.xmin ?? Math.min(...all.map(p => p[0])), xmax = opts.xmax ?? Math.max(...all.map(p => p[0])), ymin = opts.ymin ?? Math.min(...all.map(p => p[1])), ymax = opts.ymax ?? Math.max(...all.map(p => p[1]));
+                if (xmax === xmin) xmax = xmin + 1; if (ymax === ymin) ymax = ymin + 1;
+                let xr = xmax - xmin, yr = ymax - ymin; xmin -= xr * .04; xmax += xr * .04; ymin -= yr * .1; ymax += yr * .1;
+                const b = { xmin, xmax, ymin, ymax }, m = drawAxes(g, w, h, pad, b, opts.xlabel || "X", opts.ylabel || "Value");
+                series.forEach(s => { g.beginPath(); s.data.forEach((p, i) => i ? g.lineTo(m.X(p[0]), m.Y(p[1])) : g.moveTo(m.X(p[0]), m.Y(p[1]))); g.strokeStyle = s.color || COLORS.blue; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []); g.stroke(); g.setLineDash([]); if (s.points) s.data.forEach(p => { g.beginPath(); g.arc(m.X(p[0]), m.Y(p[1]), 3.2, 0, Math.PI * 2); g.fillStyle = s.color || COLORS.blue; g.fill() }) });
+                return { g, m, b };
+            }
+            // True deterministic 5-fold cross-validation on the current dataset.
+            function shuffledFolds(n, k = 5) { let idx = Array.from({ length: n }, (_, i) => i); for (let i = idx.length - 1; i > 0; i--) { let j = (i * 7 + 3) % (i + 1);[idx[i], idx[j]] = [idx[j], idx[i]] } let folds = Array.from({ length: k }, () => []); idx.forEach((v, i) => folds[i % k].push(v)); return folds; }
+            function cvResults() {
+                const folds = shuffledFolds(points.length, 5), results = [];
+                for (let k = 1; k <= Math.min(15, points.length - 2); k++) {
+                    let foldRmses = [];
+                    folds.forEach(testIds => { let testSet = new Set(testIds), train = points.filter((p, i) => !testSet.has(i)), test = points.filter((p, i) => testSet.has(i)); let err = 0; test.forEach(p => { let ns = train.map((v) => ({ x: v[0], y: v[1], d: Math.abs(v[0] - p[0]) })).sort((a, b) => a.d - b.d).slice(0, k); let pred = ns.reduce((s, v) => s + v.y, 0) / ns.length; err += (pred - p[1]) ** 2 }); foldRmses.push(Math.sqrt(err / test.length)) });
+                    results.push({ k, rmse: foldRmses.reduce((a, b) => a + b, 0) / foldRmses.length });
+                } return results;
+            }
+            function drawCV() { let r = cvResults(), best = r.reduce((a, b) => b.rmse < a.rmse ? b : a, r[0]); let data = r.map(v => [v.k, v.rmse]); chartLine("cvChart", [{ data, color: COLORS.blue, points: true }], { xlabel: "Neighbor count (K)", ylabel: "Mean CV RMSE", xmin: 1, xmax: 15 }); chartLine("elbowChart", [{ data, color: COLORS.violet, points: true }], { xlabel: "Neighbor count (K)", ylabel: "Validation error", xmin: 1, xmax: 15 }); $("cvBest").textContent = `Lowest mean 5-fold validation RMSE: K = ${best.k} (RMSE ${best.rmse.toFixed(3)}). This is the best candidate among the tested values for this sample.`; }
+            function drawStepPlot() {
+                const c = $("stepPlot"), { g, w, h } = canvasSetup(c), pad = { l: 35, r: 15, t: 15, b: 28 }, b = bounds(), m = drawAxes(g, w, h, pad, b, "Input X", "Target Y"), s = current();
+                let shown = stepIndex === 0 ? [] : s.ns;
+                if (stepIndex >= 4) { g.beginPath(); for (let i = 0; i <= 100; i++) { let x = b.xmin + (b.xmax - b.xmin) * i / 100, y = predict(x, s.k); i ? g.lineTo(m.X(x), m.Y(y)) : g.moveTo(m.X(x), m.Y(y)) } g.strokeStyle = COLORS.blue; g.lineWidth = 2.5; g.stroke() }
+                points.forEach((p, i) => { let hi = shown.some(n => n.id === i); g.beginPath(); g.arc(m.X(p[0]), m.Y(p[1]), hi ? 6 : 4, 0, Math.PI * 2); g.fillStyle = hi ? COLORS.orange : COLORS.point; g.fill() });
+                if (stepIndex >= 1) { shown.forEach(p => { g.save(); g.setLineDash([4, 4]); g.strokeStyle = stepIndex >= 3 ? COLORS.orange : "#aab5c6"; g.beginPath(); g.moveTo(m.X(s.q), m.Y(s.pred)); g.lineTo(m.X(p.x), m.Y(p.y)); g.stroke(); g.restore() }) }
+                g.beginPath(); g.arc(m.X(s.q), m.Y(s.pred), 7, 0, Math.PI * 2); g.fillStyle = COLORS.violet; g.fill();
+            }
+            function updateStep() { let s = STEPS[stepIndex]; $("stepCount").textContent = `STEP ${stepIndex + 1} OF ${STEPS.length}`; $("stepTitle").textContent = s[0]; $("stepDescription").textContent = s[1]; $("prevStep").disabled = stepIndex === 0; $("prevStep").style.opacity = stepIndex === 0 ? ".45" : "1"; $("nextStep").textContent = stepIndex === STEPS.length - 1 ? "Start again" : "Next step"; drawStepPlot(); }
+            function distancePlots() {
+                const A = [1, 1], B = [5, 4], p = +$("pSlider").value; $("pLabel").textContent = p.toFixed(1);
+                function plane(id, kind) {
+                    const c = $(id), { g, w, h } = canvasSetup(c), pad = { l: 35, r: 15, t: 15, b: 28 }, b = { xmin: 0, xmax: 6, ymin: 0, ymax: 5 }, m = drawAxes(g, w, h, pad, b, "X coordinate", "Y coordinate");
+                    const ax = m.X(A[0]), ay = m.Y(A[1]), bx = m.X(B[0]), by = m.Y(B[1]);
+                    g.fillStyle = COLORS.blue; g.beginPath(); g.arc(ax, ay, 5, 0, Math.PI * 2); g.fill(); g.fillStyle = COLORS.violet; g.beginPath(); g.arc(bx, by, 5, 0, Math.PI * 2); g.fill();
+                    g.font = "10px system-ui"; g.fillStyle = COLORS.ink; g.fillText("A", ax - 13, ay + 15); g.fillText("B", bx + 8, by - 8);
+                    g.strokeStyle = kind === "euclid" ? COLORS.blue : kind === "manhattan" ? COLORS.orange : COLORS.violet; g.lineWidth = 2.7; g.beginPath(); g.moveTo(ax, ay);
+                    if (kind === "euclid") g.lineTo(bx, by); else if (kind === "manhattan") { g.lineTo(bx, ay); g.lineTo(bx, by) } else {
+                        let n = 60; for (let i = 1; i <= n; i++) { let t = i / n, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * Math.pow(t, p); g.lineTo(m.X(x), m.Y(y)) }
+                    } g.stroke();
+                    let eu = Math.hypot(4, 3), man = 7, mink = Math.pow(Math.pow(4, p) + Math.pow(3, p), 1 / p);
+                    g.fillStyle = COLORS.muted; g.font = "10px system-ui"; g.fillText(kind === "euclid" ? `Straight-line distance = ${eu.toFixed(2)}` : kind === "manhattan" ? `Taxicab distance = ${man.toFixed(2)}` : `Minkowski distance (p=${p}) = ${mink.toFixed(2)}`, 42, 16);
+                }
+                plane("euclidChart", "euclid"); plane("manhattanChart", "manhattan"); plane("minkowskiChart", "minkowski");
+            }
+            // Regression model comparison on the nonlinear sample data.
+            function solveLinear(A, b) { let n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let i = 0; i < n; i++) { let max = i; for (let j = i + 1; j < n; j++)if (Math.abs(M[j][i]) > Math.abs(M[max][i])) max = j;[M[i], M[max]] = [M[max], M[i]]; let pivot = M[i][i]; if (Math.abs(pivot) < 1e-10) continue; for (let j = i; j <= n; j++)M[i][j] /= pivot; for (let j = 0; j < n; j++)if (j !== i) { let f = M[j][i]; for (let k = i; k <= n; k++)M[j][k] -= f * M[i][k] } } return M.map(r => r[n]); }
+            function polyFit(data, degree) { let n = degree + 1, A = Array.from({ length: n }, () => Array(n).fill(0)), b = Array(n).fill(0); data.forEach(([x, y]) => { for (let i = 0; i < n; i++) { b[i] += y * Math.pow(x, i); for (let j = 0; j < n; j++)A[i][j] += Math.pow(x, i + j) } }); return solveLinear(A, b); }
+            function drawModels() {
+                const src = DATASETS.wave.points, lo = Math.min(...src.map(p => p[0])), hi = Math.max(...src.map(p => p[0])), lin = polyFit(src, 1), poly = polyFit(src, 2), tree = [];
+                // One-dimensional regression tree: fixed depth-3 recursive median splits.
+                function build(data, depth = 0) { if (depth >= 3 || data.length < 3) return { v: data.reduce((s, p) => s + p[1], 0) / data.length }; let sorted = [...data].sort((a, b) => a[0] - b[0]), mid = Math.floor(sorted.length / 2), threshold = (sorted[mid - 1][0] + sorted[mid][0]) / 2; return { threshold, left: build(sorted.slice(0, mid), depth + 1), right: build(sorted.slice(mid), depth + 1) } }
+                let root = build(src); function treePred(node, x) { return node.v !== undefined ? node.v : treePred(x <= node.threshold ? node.left : node.right, x) }
+                const knn = [], linear = [], polynomial = [], decision = []; for (let i = 0; i <= 120; i++) { let x = lo + (hi - lo) * i / 120; knn.push([x, predict(x, 5, src, false, "euclidean")]); linear.push([x, lin[0] + lin[1] * x]); polynomial.push([x, poly[0] + poly[1] * x + poly[2] * x * x]); decision.push([x, treePred(root, x)]) }
+                chartLine("modelChart", [{ data: src, color: COLORS.point, points: true, width: 0 }, { data: knn, color: COLORS.blue }, { data: linear, color: COLORS.cyan }, { data: polynomial, color: COLORS.violet }, { data: decision, color: COLORS.orange }], { xlabel: "Input feature (X)", ylabel: "Predicted target", xmin: lo, xmax: hi });
+            }
+            // Holdout evaluation: deterministic 75/25 split; no test observation used in fit.
+            function evalMetrics(actual, pred) { let n = actual.length, mae = 0, mse = 0, mean = actual.reduce((s, v) => s + v, 0) / n, ssTot = 0, ssRes = 0; for (let i = 0; i < n; i++) { let e = actual[i] - pred[i]; mae += Math.abs(e); mse += e * e; ssRes += e * e; ssTot += (actual[i] - mean) ** 2 } mse /= n; return { mae: mae / n, mse, rmse: Math.sqrt(mse), r2: ssTot ? 1 - ssRes / ssTot : 0 } }
+            function drawEvaluation() {
+                let train = [], test = []; points.forEach((p, i) => (i % 4 === 0 ? test : train).push(p)); let actual = [], pred = [], residual = [];
+                test.forEach(p => { let ns = train.map(v => ({ x: v[0], y: v[1], d: Math.abs(v[0] - p[0]) })).sort((a, b) => a.d - b.d).slice(0, Math.min(+$("kSlider").value, train.length)); let yhat = ns.reduce((s, v) => s + v.y, 0) / ns.length; actual.push(p[1]); pred.push(yhat); residual.push([yhat, p[1] - yhat]) });
+                let m = evalMetrics(actual, pred); $("maeValue").textContent = m.mae.toFixed(2); $("mseValue").textContent = m.mse.toFixed(2); $("rmseValue").textContent = m.rmse.toFixed(2); $("r2Value").textContent = m.r2.toFixed(3);
+                let min = Math.min(...actual, ...pred), max = Math.max(...actual, ...pred); chartLine("actualChart", [{ data: actual.map((v, i) => [v, pred[i]]), color: COLORS.blue, points: true }, { data: [[min, min], [max, max]], color: COLORS.orange, dash: [5, 4] }], { xlabel: "Actual value", ylabel: "Predicted value", xmin: min, xmax: max, ymin: min, ymax: max });
+                chartLine("residualChart", [{ data: residual, color: COLORS.violet, points: true }, { data: [[Math.min(...pred), 0], [Math.max(...pred), 0]], color: COLORS.orange, dash: [5, 4] }], { xlabel: "Predicted value", ylabel: "Residual (actual − predicted)" });
+            }
+            $("kSlider").addEventListener("input", drawAll); $("querySlider").addEventListener("input", drawMainStatsAndPlot); $("queryYSlider").addEventListener("input", drawMainStatsAndPlot);
+            function drawMainStatsAndPlot() { drawMainStats(); drawMain(); positionPlotReadout(); drawStepPlot(); }
+            mainCanvas.addEventListener("click", event => {
+                if (!lastMainGeometry) return;
+                const rect = mainCanvas.getBoundingClientRect(), px = event.clientX - rect.left, py = event.clientY - rect.top, m = lastMainGeometry;
+                if (px < m.left || px > m.left + m.plotWidth || py < m.top || py > m.top + m.plotHeight) return;
+                $("querySlider").value = m.invertX(px).toFixed(1); $("queryYSlider").value = m.invertY(py).toFixed(1);
+                plotClicked = true; drawMainStatsAndPlot();
+            });
+            ["metricSelect", "showNeighbors", "showDistances", "weighted"].forEach(id => $(id).addEventListener("change", drawAll));
+            $("datasetSelect").addEventListener("change", loadDataset); $("predictBtn").addEventListener("click", drawAll);
+            $("resetBtn").addEventListener("click", () => { $("kSlider").value = 5; $("metricSelect").value = "euclidean"; $("showNeighbors").checked = true; $("showDistances").checked = true; $("weighted").checked = false; loadDataset() });
+            $("prevStep").addEventListener("click", () => { stepIndex = Math.max(0, stepIndex - 1); updateStep() }); $("nextStep").addEventListener("click", () => { stepIndex = stepIndex === STEPS.length - 1 ? 0 : stepIndex + 1; updateStep() });
+            $("pSlider").addEventListener("input", distancePlots); window.addEventListener("resize", () => { drawAll(); drawStepPlot(); distancePlots() });
+            loadDataset(); updateStep(); distancePlots(); requestAnimationFrame(animation);
+        })();
+    </script>
+</body>
+
+</html>
