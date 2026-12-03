@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logistic Regression Lab</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #69758b;
+      --line: #e5eaf2;
+      --blue: #4263eb;
+      --violet: #7950f2;
+      --cyan: #15aabf;
+      --red: #e85959;
+      --green: #2f9e74;
+      --paper: #fbfcff;
+      --panel: #fff
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif
+    }
+
+    button,
+    input {
+      font: inherit
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 9px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: .18s
+    }
+
+    button:hover {
+      border-color: #aab8ef;
+      background: #f7f8ff
+    }
+
+    button.primary {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue)
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed
+    }
+
+    header {
+      height: 62px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(16px, 3vw, 42px);
+      background: #ffffffed;
+      position: relative;
+      z-index: 2
+    }
+
+    .brand {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: .12em
+    }
+
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: .04em;
+      margin-top: 3px
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    .header-actions button {
+      font-size: 12px;
+      padding: 7px 10px
+    }
+
+    .hero {
+      min-height: calc(100vh - 62px);
+      height: calc(100vh - 62px);
+      max-height: 1180px;
+      display: flex;
+      flex-direction: column;
+      padding: 12px clamp(14px, 2.5vw, 36px) 14px;
+      gap: 9px
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 30px
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: .14em;
+      text-transform: uppercase
+    }
+
+    .hero-top h1 {
+      font-size: clamp(17px, 2vw, 23px);
+      margin: 0;
+      font-weight: 650;
+      letter-spacing: -.04em
+    }
+
+    .hero-top p {
+      margin: 3px 0 0;
+      font-size: 11px;
+      color: var(--muted)
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 7px
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 9px;
+      padding: 7px 10px;
+      min-width: 0
+    }
+
+    .stat label {
+      display: block;
+      color: var(--muted);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .08em
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 17px;
+      font-weight: 650;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap
+    }
+
+    .graph-wrap {
+      position: relative;
+      flex: 1;
+      flex-basis: 520px;
+      min-height: clamp(460px, calc(50vh + 100px), 720px);
+      background: #fff;
+      border: 0;
+      border-radius: 0;
+      outline: 0;
+      box-shadow: none;
+      overflow: hidden
+    }
+
+    .graph-wrap canvas {
+      width: 100%;
+      height: 100%;
+      background: #fff;
+      cursor: crosshair;
+      touch-action: none;
+      display: block
+    }
+
+    .legend {
+      position: absolute;
+      left: 14px;
+      top: 12px;
+      display: flex;
+      gap: 14px;
+      background: #ffffffdd;
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .key {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px
+    }
+
+    .tooltip {
+      position: absolute;
+      display: none;
+      pointer-events: none;
+      background: #172033;
+      color: white;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 11px;
+      line-height: 1.55;
+      z-index: 3;
+      box-shadow: 0 5px 18px #17203325;
+      max-width: 210px
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 10px
+    }
+
+    .parameter-hint {
+      grid-column: 1 / -1;
+      margin-top: -4px;
+      color: var(--muted);
+      font-size: 10px
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0
+    }
+
+    .control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted)
+    }
+
+    .control input[type=range] {
+      width: 90px;
+      accent-color: var(--blue)
+    }
+
+    .control output {
+      min-width: 34px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums
+    }
+
+    .toggle {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .toggle input {
+      accent-color: var(--blue)
+    }
+
+    .model-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 10px;
+      gap: 12px
+    }
+
+    .model-strip b {
+      color: var(--ink);
+      font-weight: 600
+    }
+
+    section.learn {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 68px 24px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .section-head {
+      max-width: 760px;
+      margin-bottom: 25px
+    }
+
+    .kicker {
+      font-size: 10px;
+      color: var(--blue);
+      font-weight: 750;
+      letter-spacing: .14em;
+      text-transform: uppercase
+    }
+
+    .section-head h2 {
+      font-size: clamp(25px, 4vw, 38px);
+      letter-spacing: -.045em;
+      margin: 8px 0
+    }
+
+    .section-head p,
+    .learn p {
+      color: #59667d;
+      line-height: 1.7;
+      font-size: 14px
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 19px
+    }
+
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: 16px
+    }
+
+    .equation {
+      font-family: Georgia, serif;
+      background: #f5f7ff;
+      border: 1px solid #e8ebfb;
+      border-radius: 9px;
+      padding: 14px;
+      text-align: center;
+      font-size: clamp(16px, 2.5vw, 22px);
+      color: #3347a8;
+      margin: 13px 0
+    }
+
+    .pillrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0
+    }
+
+    .pill {
+      background: #f2f5ff;
+      border: 1px solid #e4e9ff;
+      border-radius: 20px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: #4557a3
+    }
+
+    canvas.mini {
+      width: 100%;
+      height: 240px;
+      display: block
+    }
+
+    .mini-wrap {
+      height: 260px
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px
+    }
+
+    .metric {
+      background: #f8f9fc;
+      border-radius: 8px;
+      padding: 12px
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px
+    }
+
+    .metric b {
+      font-size: 19px
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px
+    }
+
+    td,
+    th {
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .08em
+    }
+
+    .confusion {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px
+    }
+
+    .cell {
+      padding: 15px;
+      border-radius: 9px;
+      background: #f3f6ff
+    }
+
+    .cell b {
+      font-size: 22px;
+      display: block
+    }
+
+    .cell small {
+      color: var(--muted)
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .range-row input {
+      accent-color: var(--blue)
+    }
+
+    footer {
+      padding: 35px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px
+    }
+
+    @media(max-width:800px) {
+      .hero {
+        height: auto;
+        min-height: calc(100vh - 62px)
+      }
+
+      .stats {
+        grid-template-columns: repeat(4, 1fr)
+      }
+
+      .graph-wrap {
+        height: calc(52vh + 100px);
+        flex: none
+      }
+
+      .controls {
+        grid-template-columns: minmax(0, 1fr)
+      }
+
+      .two {
+        grid-template-columns: 1fr
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      header {
+        height: auto;
+        min-height: 62px;
+        padding-top: 10px;
+        padding-bottom: 10px
+      }
+
+      .header-actions button {
+        font-size: 10px;
+        padding: 6px 7px
+      }
+    }
+
+    @media(max-width:480px) {
+      .brand {
+        font-size: 11px
+      }
+
+      .header-actions {
+        max-width: none;
+        width: 100%;
+        justify-content: flex-start
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .stat strong {
+        font-size: 15px
+      }
+
+      .hero-top {
+        align-items: flex-start
+      }
+
+      .hero-top h1 {
+        font-size: 18px
+      }
+
+      .graph-wrap {
+        height: calc(48vh + 100px)
+      }
+
+      .control input[type=range] {
+        width: 100%;
+        min-width: 0
+      }
+
+      .control-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 12px
+      }
+
+      .control {
+        display: grid;
+        grid-template-columns: minmax(56px, auto) minmax(0, 1fr) auto;
+        gap: 5px;
+        min-width: 0
+      }
+
+      .parameter-control {
+        display: flex;
+        justify-content: space-between
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">LOGISTIC REGRESSION LAB<small>Interactive Machine Learning Simulator</small></div>
+    <div class="header-actions">
+      <button id="playBtn">Ⅱ Pause</button><button id="resetBtn">Reset</button>
+      <button id="dataBtn">↻ Generate dataset</button><button class="primary" id="trainBtn">Train model</button>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-label="Interactive logistic regression graph">
+      <div class="hero-top">
+        <div class="eyebrow">LIVE MODEL VISUALIZATION</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><label>Observations</label><strong id="nStat">100</strong></div>
+        <div class="stat"><label>Class 0 · Fail</label><strong id="c0Stat">—</strong></div>
+        <div class="stat"><label>Class 1 · Pass</label><strong id="c1Stat">—</strong></div>
+        <div class="stat"><label>Threshold</label><strong id="thresholdStat">0.50</strong></div>
+        <div class="stat"><label>Accuracy</label><strong id="accuracyStat">—</strong></div>
+        <div class="stat"><label>Correct / wrong</label><strong id="correctStat">—</strong></div>
+        <div class="stat"><label>Log loss</label><strong id="lossStat">—</strong></div>
+      </div>
+      <div class="controls">
+        <div class="control-group">
+          <label class="control">Threshold <input id="threshold" type="range" min=".01" max=".99" step=".01"
+              value=".50"><output id="thresholdOut">0.50</output></label>
+          <div class="control parameter-control">Weight w <output id="weightOut">0.65</output></div>
+          <div class="control parameter-control">Bias b <output id="biasOut">-2.5</output></div>
+        </div>
+        <div class="control-group">
+          <label class="control">Learning rate <input id="lr" type="range" min=".001" max=".2" step=".001"
+              value=".03"><output id="lrOut">.030</output></label>
+          <label class="control">Iterations <input id="iters" type="range" min="100" max="3000" step="100"
+              value="1000"><output id="itersOut">1000</output></label>
+          <label class="toggle"><input id="showProb" type="checkbox" checked> Probability</label>
+          <label class="toggle"><input id="showBoundary" type="checkbox" checked> Boundary</label>
+        </div>
+        <div class="parameter-hint">Drag the purple probability curve to adjust Weight and Bias.</div>
+      </div>
+      <div class="graph-wrap" id="graphWrap">
+        <canvas id="mainGraph"
+          aria-label="Interactive probability graph. Drag the purple curve to adjust Weight and Bias."></canvas>
+        <div class="legend"><span><i class="key" style="background:#e85959"></i>Fail · actual 0</span><span><i
+              class="key" style="background:#4263eb"></i>Pass · actual 1</span><span><i class="key"
+              style="background:#7950f2"></i>Sigmoid probability</span></div>
+        <div class="tooltip" id="tip"></div>
+      </div>
+      <div class="model-strip"><span>Model: <b>p(pass) = σ(w × study hours + b)</b></span><span id="modelState">Ready ·
+          adjust controls or train the model</span></div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">01 · Foundations</div>
+        <h2>What is Logistic Regression?</h2>
+        <p>Logistic Regression is a supervised machine-learning method used mainly for classification. It estimates the
+          probability that an observation belongs to a class, rather than predicting an unrestricted continuous value.
+        </p>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h3>Example: will a student pass?</h3>
+          <p>If the model returns 0.85, it estimates an 85% probability of passing. A threshold converts that
+            probability into a category.</p>
+          <div class="equation">P(pass | study hours) = 0.85</div>
+          <div class="pillrow"><span class="pill">Supervised learning</span><span
+              class="pill">Classification</span><span class="pill">Probability</span><span class="pill">Binary
+              output</span></div>
+          <p><b>Actual class</b> is the known answer in the dataset. <b>Predicted probability</b> is the model's
+            estimate. <b>Predicted class</b> is the category selected using the threshold.</p>
+        </div>
+        <div class="panel">
+          <h3>Probability becomes a decision</h3>
+          <div class="equation">p ≥ threshold → Class 1 · Pass<br>p &lt; threshold → Class 0 · Fail</div>
+          <p>For example, with a threshold of 0.50, a probability of 0.85 becomes Pass. Raising the threshold makes the
+            model more cautious about predicting Pass.</p>
+          <div class="range-row">Try threshold <input id="demoThreshold" type="range" min=".01" max=".99" step=".01"
+              value=".5"><b id="demoThresholdValue">0.50</b><span id="demoDecision">0.85 → Pass</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">02 · Use cases</div>
+        <h2>When do we use Logistic Regression?</h2>
+        <p>Choose the form based on the structure of the target categories.</p>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h3>Binary / Binomial</h3>
+          <p>Two possible classes, such as Pass / Fail, Spam / Not Spam, or Loan Approved / Rejected.</p>
+        </div>
+        <div class="panel">
+          <h3>Multinomial</h3>
+          <p>Three or more unordered categories, such as choosing Toyota, Honda, or Suzuki.</p>
+        </div>
+        <div class="panel">
+          <h3>Ordinal</h3>
+          <p>Categories with a meaningful order, such as Low, Medium, and High satisfaction.</p>
+        </div>
+        <div class="panel">
+          <h3>Why not a straight-line probability?</h3>
+          <p>A linear regression output can fall below 0 or above 1. The sigmoid function maps any real-valued score
+            into the valid probability range from 0 to 1.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">03 · Sigmoid</div>
+        <h2>The sigmoid function</h2>
+        <p>The model first calculates a linear score, then transforms it into a probability using an S-shaped curve.</p>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h3>Sigmoid equation</h3>
+          <div class="equation">σ(z) = 1 / (1 + e<sup>−z</sup>)</div>
+          <p>The output is always between 0 and 1. Around z = 0, the probability is 0.5. Large positive scores approach
+            1; large negative scores approach 0.</p>
+        </div>
+        <div class="panel mini-wrap"><canvas id="sigmoidGraph" class="mini"></canvas></div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">04 · Vocabulary</div>
+        <h2>Eight important terms</h2>
+        <p>These terms describe the inputs, learned parameters, probability transformation, and final decision.</p>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h3>1. Independent variable (X)</h3>
+          <p>The input feature. In this example, the student's study hours.</p>
+        </div>
+        <div class="panel">
+          <h3>2. Dependent variable (Y)</h3>
+          <p>The target output. Here, Fail = 0 and Pass = 1.</p>
+        </div>
+        <div class="panel">
+          <h3>3. Coefficient / weight (w)</h3>
+          <p>A learned parameter that controls how strongly the feature affects the linear score.</p>
+        </div>
+        <div class="panel">
+          <h3>4. Bias / intercept (b)</h3>
+          <p>The starting value added to the weighted inputs.</p>
+        </div>
+        <div class="panel">
+          <h3>5. Odds</h3>
+          <p>The ratio of event probability to non-event probability: p / (1 − p).</p>
+        </div>
+        <div class="panel">
+          <h3>6. Logit / log-odds</h3>
+          <p>The natural logarithm of the odds: log(p / (1 − p)).</p>
+        </div>
+        <div class="panel">
+          <h3>7. Sigmoid function</h3>
+          <p>Transforms the linear score into a probability between 0 and 1.</p>
+        </div>
+        <div class="panel">
+          <h3>8. Threshold</h3>
+          <p>The probability cutoff used to convert a predicted probability into a class label.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">05 · Model comparison</div>
+        <h2>Relationship with Linear Regression</h2>
+        <p>Both models can start with a weighted linear combination. They differ in what they predict and how they are
+          trained.</p>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h3>Linear Regression</h3>
+          <div class="equation">ŷ = wx + b</div>
+          <p>Predicts a continuous number, such as a house price. It commonly minimizes Mean Squared Error.</p>
+        </div>
+        <div class="panel">
+          <h3>Logistic Regression</h3>
+          <div class="equation">p = σ(wx + b)</div>
+          <p>Predicts a class probability. It is commonly trained using Maximum Likelihood Estimation, equivalent to
+            minimizing Binary Cross-Entropy.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">06 · The pipeline</div>
+        <h2>How Logistic Regression works: four steps</h2>
+        <p>Follow one observation through the model, from its input feature to the final evaluation.</p>
+      </div>
+      <div class="panel">
+        <div class="pillrow"><span class="pill">Input</span><span class="pill">Linear equation</span><span
+            class="pill">Sigmoid</span><span class="pill">Probability</span><span class="pill">Threshold</span><span
+            class="pill">Predicted class</span><span class="pill">Evaluation</span></div>
+        <div class="equation">z = w × x + b &nbsp; → &nbsp; p = 1/(1 + e<sup>−z</sup>)</div>
+        <div class="two">
+          <div>
+            <h3>Step 1 · Linear part</h3>
+            <p>Multiply each feature by its weight and add the bias. With one feature, z = wx + b.</p>
+          </div>
+          <div>
+            <h3>Step 2 · Sigmoid part</h3>
+            <p>Pass z through the sigmoid function to obtain the estimated probability.</p>
+          </div>
+          <div>
+            <h3>Step 3 · Threshold part</h3>
+            <p>Compare the probability with the selected threshold to predict class 0 or class 1.</p>
+          </div>
+          <div>
+            <h3>Step 4 · Evaluation part</h3>
+            <p>Compare predictions with known labels to calculate the confusion matrix and performance metrics.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">07 · Odds</div>
+        <h2>Odds and log-odds</h2>
+        <p>Logistic Regression models a linear relationship in log-odds space. Move the slider to see how probability
+          changes its odds and logit.</p>
+      </div>
+      <div class="panel">
+        <div class="range-row">Probability <input id="oddsP" type="range" min=".01" max=".99" step=".01" value=".70"><b
+            id="oddsPVal">0.70</b></div>
+        <div class="metric-grid" style="margin-top:18px">
+          <div class="metric"><span>Probability</span><b id="oddsProb">0.70</b></div>
+          <div class="metric"><span>Odds p / (1−p)</span><b id="oddsOdds">2.33</b></div>
+          <div class="metric"><span>Log-odds</span><b id="oddsLogit">0.85</b></div>
+          <div class="metric"><span>Interpretation</span><b id="oddsMeaning">More likely</b></div>
+        </div>
+        <div class="equation">Odds = p/(1−p) &nbsp; · &nbsp; logit(p) = ln(p/(1−p))</div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">08 · Training</div>
+        <h2>Maximum Likelihood Estimation and Gradient Descent</h2>
+        <p>Training finds weights and bias that make the observed labels likely. In binary classification, this is
+          commonly optimized by minimizing Binary Cross-Entropy (log loss).</p>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h3>Binary Cross-Entropy</h3>
+          <div class="equation">L = −1/N Σ [y log(p) + (1−y) log(1−p)]</div>
+          <p>Probabilities are clipped slightly away from 0 and 1 before taking logarithms, preventing numerical errors.
+          </p>
+          <p>Gradient descent repeatedly adjusts w and b in the direction that reduces loss.</p>
+        </div>
+        <div class="panel">
+          <h3>Gradient update</h3>
+          <div class="equation">dw = 1/N Σ[(p−y)x]<br>db = 1/N Σ[p−y]</div>
+          <div class="equation">w ← w − αdw &nbsp; · &nbsp; b ← b − αdb</div>
+          <p>α is the learning rate. The Train Model button at the top runs this calculation on the generated dataset.
+          </p>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Training loss history</h3>
+        <div class="mini-wrap"><canvas id="lossGraph" class="mini"></canvas></div>
+        <p id="trainingDetails">Train the model to generate a loss history.</p>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">09 · Classification geometry</div>
+        <h2>Decision boundary</h2>
+        <p>For a one-feature model and a threshold of 0.5, the boundary occurs where p = 0.5, which is equivalent to z =
+          0. For multiple features, the boundary is a line or hyperplane.</p>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h3>Single feature</h3>
+          <div class="equation">wx + b = 0 &nbsp; → &nbsp; x = −b/w</div>
+          <p>Changing the weight or bias moves the boundary. Changing the threshold also changes the score at which the
+            class prediction switches.</p>
+        </div>
+        <div class="panel">
+          <h3>Multiple features</h3>
+          <div class="equation">w₁x₁ + w₂x₂ + b = 0</div>
+          <p>With two input features, this equation describes a decision line in a two-dimensional feature space. With
+            more features, it becomes a hyperplane.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">10 · Error analysis</div>
+        <h2>Confusion matrix</h2>
+        <p>The matrix compares actual classes with predicted classes. Values below are calculated from the current
+          dataset, model parameters, and threshold.</p>
+      </div>
+      <div class="panel">
+        <div class="confusion">
+          <div class="cell"><small>True Negative · actual fail, predicted fail</small><b id="tn">0</b></div>
+          <div class="cell"><small>False Positive · actual fail, predicted pass</small><b id="fp">0</b></div>
+          <div class="cell"><small>False Negative · actual pass, predicted fail</small><b id="fn">0</b></div>
+          <div class="cell"><small>True Positive · actual pass, predicted pass</small><b id="tp">0</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">11 · Evaluation</div>
+        <h2>Classification metrics</h2>
+        <p>Accuracy, precision, recall, and F1 summarize different aspects of classification performance. ROC and
+          Precision–Recall curves show performance across thresholds.</p>
+      </div>
+      <div class="panel">
+        <div class="metric-grid">
+          <div class="metric"><span>Accuracy</span><b id="mAccuracy">—</b></div>
+          <div class="metric"><span>Precision</span><b id="mPrecision">—</b></div>
+          <div class="metric"><span>Recall</span><b id="mRecall">—</b></div>
+          <div class="metric"><span>F1 score</span><b id="mF1">—</b></div>
+        </div>
+        <div class="two" style="margin-top:18px">
+          <div>
+            <h3>ROC curve</h3>
+            <div class="mini-wrap"><canvas id="rocGraph" class="mini"></canvas></div>
+            <p id="rocAuc">AUC —</p>
+          </div>
+          <div>
+            <h3>Precision–Recall curve</h3>
+            <div class="mini-wrap"><canvas id="prGraph" class="mini"></canvas></div>
+            <p id="prAuc">Area —</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="learn">
+      <div class="section-head">
+        <div class="kicker">12 · Assumptions and recap</div>
+        <h2>Important assumptions</h2>
+        <p>These are common considerations for a standard binary Logistic Regression model.</p>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <h3>Model assumptions</h3>
+          <ul>
+            <li>Observations are independent.</li>
+            <li>The target is binary for the standard binary model (multiclass extensions are available).</li>
+            <li>Continuous predictors have a linear relationship with the log-odds.</li>
+            <li>There are no extreme influential outliers.</li>
+            <li>The sample size is sufficient for stable estimation.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>What to remember</h3>
+          <p>Logistic Regression calculates a linear score, transforms it into a probability using the sigmoid function,
+            and applies a threshold to assign a class.</p>
+          <div class="equation">Score → Sigmoid → Probability → Class</div>
+          <p>Drag the probability curve to adjust the weight and bias, or use the controls above to generate another
+            dataset and train the model again.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>LOGISTIC REGRESSION LAB · A hands-on introduction to binary classification</footer>
+  <script>
+    (() => {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const sigmoid = z => 1 / (1 + Math.exp(-Math.max(-35, Math.min(35, z))));
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const fmt = (v, n = 2) => Number(v).toFixed(n);
+      let data = [], w = .65, b = -2.5, threshold = .5, playing = true, anim = 0, lossHistory = [], selected = null, training = false, curveDrag = null, suppressClick = false;
+      const main = $('mainGraph'), ctx = main.getContext('2d');
+      function normal() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) }
+      function generate(n = 100, noise = .17) {
+        data = Array.from({ length: n }, (_, i) => { const x = clamp(Math.random() * 10, 0, 10); const chance = sigmoid((x - 5.1) * 1.25); let p = clamp(chance * (1 - noise) + noise * .5, 0, 1); return { id: i + 1, x, y: Math.random() < p ? 1 : 0 } });
+        selected = null; update();
+      }
+      function prob(x) { return sigmoid(w * x + b) }
+      function loss() { const e = 1e-12; return data.reduce((s, d) => { const p = clamp(prob(d.x), e, 1 - e); return s - (d.y * Math.log(p) + (1 - d.y) * Math.log(1 - p)) }, 0) / data.length }
+      function metrics() {
+        let tp = 0, tn = 0, fp = 0, fn = 0, correct = 0;
+        data.forEach(d => { const pred = prob(d.x) >= threshold ? 1 : 0; if (pred === d.y) correct++; if (d.y === 1 && pred === 1) tp++; else if (d.y === 0 && pred === 0) tn++; else if (d.y === 0 && pred === 1) fp++; else fn++ });
+        const div = (a, c) => c ? a / c : 0, accuracy = div(correct, data.length), precision = div(tp, tp + fp), recall = div(tp, tp + fn), f1 = div(2 * precision * recall, precision + recall);
+        return { tp, tn, fp, fn, correct, wrong: data.length - correct, accuracy, precision, recall, f1, loss: loss() };
+      }
+      function resizeCanvas(c, context) { const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr)); context.setTransform(dpr, 0, 0, dpr, 0, 0); return { width: r.width, height: r.height } }
+      function drawMain() {
+        const { width: W, height: H } = resizeCanvas(main, ctx); ctx.clearRect(0, 0, W, H);
+        const m = { l: 58, r: 24, t: 28, b: 45 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+        const X = x => m.l + x / 10 * pw, Y = p => m.t + (1 - p) * ph;
+        ctx.font = '11px system-ui'; ctx.lineWidth = 1; ctx.strokeStyle = '#e9edf4'; ctx.fillStyle = '#78849a';
+        for (let p = 0; p <= 1.001; p += .1) { ctx.beginPath(); ctx.moveTo(m.l, Y(p)); ctx.lineTo(W - m.r, Y(p)); ctx.stroke(); if (Math.round(p * 10) % 2 === 0) ctx.fillText(p.toFixed(1), 17, Y(p) + 4) }
+        for (let x = 0; x <= 10; x += 1) { ctx.beginPath(); ctx.moveTo(X(x), m.t); ctx.lineTo(X(x), H - m.b); ctx.stroke(); if (x % 2 === 0) ctx.fillText(x + 'h', X(x) - 7, H - 20) }
+        ctx.strokeStyle = '#aeb8c9'; ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, H - m.b); ctx.lineTo(W - m.r, H - m.b); ctx.stroke();
+        ctx.fillStyle = '#657188'; ctx.font = '11px system-ui'; ctx.fillText('Predicted probability', m.l, H > 300 ? 15 : 13); ctx.fillText('Study hours', W / 2 - 27, H - 5);
+        if ($('showBoundary').checked) {
+          const bx = threshold === .5 && Math.abs(w) > 1e-7 ? -b / w : (Math.log(threshold / (1 - threshold)) - b) / (Math.abs(w) > 1e-7 ? w : 1);
+          if (Number.isFinite(bx) && bx >= 0 && bx <= 10) { ctx.setLineDash([5, 5]); ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(bx), m.t); ctx.lineTo(X(bx), H - m.b); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#7950f2'; ctx.fillText('boundary ' + fmt(bx, 2) + 'h', Math.min(X(bx) + 6, W - 112), m.t + 14) }
+        }
+        ctx.setLineDash([3, 5]); ctx.strokeStyle = '#c6cde0'; ctx.beginPath(); ctx.moveTo(m.l, Y(threshold)); ctx.lineTo(W - m.r, Y(threshold)); ctx.stroke(); ctx.setLineDash([]);
+        if ($('showProb').checked) {
+          ctx.beginPath(); for (let i = 0; i <= 200; i++) { const x = i / 20, y = prob(x); if (i === 0) ctx.moveTo(X(x), Y(y)); else ctx.lineTo(X(x), Y(y)) } ctx.strokeStyle = '#7950f2'; ctx.lineWidth = 3; ctx.stroke();
+          const pulse = playing ? (Math.sin(anim / 18) + 1) / 2 : 0; const ax = (anim / 20) % 10; ctx.beginPath(); ctx.arc(X(ax), Y(prob(ax)), 4 + pulse * 3, 0, Math.PI * 2); ctx.fillStyle = '#7950f2'; ctx.fill()
+        }
+        data.forEach(d => { const px = X(d.x), py = Y(prob(d.x)); ctx.beginPath(); ctx.arc(px, py, d.id === selected ? 6 : 3.7, 0, Math.PI * 2); ctx.fillStyle = d.y ? '#4263eb' : '#e85959'; ctx.fill(); if (d.id === selected) { ctx.strokeStyle = '#172033'; ctx.lineWidth = 2; ctx.stroke() } });
+      }
+      function drawLine(canvas, fn, options = {}) {
+        const c = canvas, ct = c.getContext('2d'), { width: W, height: H } = resizeCanvas(c, ct); ct.clearRect(0, 0, W, H); const m = { l: 42, r: 16, t: 18, b: 32 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+        const X = x => m.l + x * pw, Y = y => m.t + (1 - y) * ph;
+        ct.strokeStyle = '#e9edf4'; ct.lineWidth = 1; for (let i = 0; i <= 4; i++) { ct.beginPath(); ct.moveTo(m.l, Y(i / 4)); ct.lineTo(W - m.r, Y(i / 4)); ct.stroke() }
+        ct.strokeStyle = '#aeb8c9'; ct.beginPath(); ct.moveTo(m.l, m.t); ct.lineTo(m.l, H - m.b); ct.lineTo(W - m.r, H - m.b); ct.stroke();
+        ct.fillStyle = '#7a869a'; ct.font = '10px system-ui'; ct.fillText(options.yLabel || 'Rate', 4, 12); ct.fillText(options.xLabel || 'Input', W - 48, H - 8);
+        fn({ ct, W, H, m, pw, ph, X, Y });
+      }
+      function drawSigmoid() { drawLine($('sigmoidGraph'), ({ ct, X, Y }) => { ct.beginPath(); for (let i = 0; i <= 200; i++) { let z = -8 + i * .08, p = sigmoid(z), x = i / 200; if (!i) ct.moveTo(X(x), Y(p)); else ct.lineTo(X(x), Y(p)) } ct.strokeStyle = '#7950f2'; ct.lineWidth = 3; ct.stroke() }, { xLabel: 'Linear score z' }) }
+      function drawLoss() { drawLine($('lossGraph'), ({ ct, X, Y }) => { if (lossHistory.length < 2) return; const max = Math.max(...lossHistory, 1); ct.beginPath(); lossHistory.forEach((v, i) => { const x = i / (lossHistory.length - 1), y = clamp(v / max, 0, 1); if (i === 0) ct.moveTo(X(x), Y(y)); else ct.lineTo(X(x), Y(y)) }); ct.strokeStyle = '#4263eb'; ct.lineWidth = 2.5; ct.stroke() }, { xLabel: 'Training progress', yLabel: 'Loss' }) }
+      function curve(canvas, points, label) { drawLine(canvas, ({ ct, X, Y }) => { ct.beginPath(); points.forEach((p, i) => { if (!i) ct.moveTo(X(p[0]), Y(p[1])); else ct.lineTo(X(p[0]), Y(p[1])) }); ct.strokeStyle = '#4263eb'; ct.lineWidth = 2.5; ct.stroke(); ct.fillStyle = '#7a869a'; ct.font = '10px system-ui'; ct.fillText(label, 47, 13) }) }
+      function rocPoints() { let sorted = data.slice().sort((a, b) => prob(b.x) - prob(a.x)), P = data.filter(d => d.y === 1).length, N = data.length - P, tp = 0, fp = 0, pts = [[0, 0]]; sorted.forEach(d => { d.y ? tp++ : fp++; pts.push([N ? fp / N : 0, P ? tp / P : 0]) }); pts.push([1, 1]); return pts }
+      function auc(points) { let area = 0; for (let i = 1; i < points.length; i++)area += (points[i][0] - points[i - 1][0]) * (points[i][1] + points[i - 1][1]) / 2; return area }
+      function prPoints() { let sorted = data.slice().sort((a, b) => prob(b.x) - prob(a.x)), P = data.filter(d => d.y === 1).length, tp = 0, fp = 0, pts = [[0, 1]]; sorted.forEach(d => { d.y ? tp++ : fp++; pts.push([P ? tp / P : 0, (tp + fp) ? tp / (tp + fp) : 1]) }); return pts }
+      function update() {
+        const m = metrics(); $('nStat').textContent = data.length; $('c0Stat').textContent = data.filter(d => !d.y).length; $('c1Stat').textContent = data.filter(d => d.y).length; $('thresholdStat').textContent = fmt(threshold); $('accuracyStat').textContent = (m.accuracy * 100).toFixed(1) + '%'; $('correctStat').textContent = m.correct + ' / ' + m.wrong; $('lossStat').textContent = fmt(m.loss, 3);
+        $('tn').textContent = m.tn; $('fp').textContent = m.fp; $('fn').textContent = m.fn; $('tp').textContent = m.tp;
+        $('mAccuracy').textContent = (m.accuracy * 100).toFixed(1) + '%'; $('mPrecision').textContent = (m.precision * 100).toFixed(1) + '%'; $('mRecall').textContent = (m.recall * 100).toFixed(1) + '%'; $('mF1').textContent = (m.f1 * 100).toFixed(1) + '%';
+        const rp = rocPoints(), pp = prPoints(); curve($('rocGraph'), rp, 'TPR vs FPR'); curve($('prGraph'), pp, 'Precision vs Recall'); $('rocAuc').textContent = 'ROC-AUC: ' + fmt(auc(rp), 3); $('prAuc').textContent = 'PR curve area: ' + fmt(auc(pp), 3);
+        $('weightOut').textContent = fmt(w); $('biasOut').textContent = fmt(b); $('thresholdOut').textContent = fmt(threshold); drawMain(); drawSigmoid(); drawLoss();
+      }
+      function train() {
+        if (training) return; training = true; $('trainBtn').disabled = true; $('modelState').textContent = 'Training with gradient descent…';
+        const rate = +$('lr').value, iterations = +$('iters').value, step = Math.max(1, Math.floor(iterations / 120)); let i = 0; lossHistory = [];
+        function batch() {
+          let stop = Math.min(iterations, i + step); for (; i < stop; i++) { let dw = 0, db = 0; data.forEach(d => { const p = prob(d.x); dw += (p - d.y) * d.x; db += p - d.y }); dw /= data.length; db /= data.length; w -= rate * dw; b -= rate * db; if (i % Math.max(1, Math.floor(iterations / 100)) === 0) lossHistory.push(loss()) }
+          $('modelState').textContent = 'Training · ' + Math.round(i / iterations * 100) + '%'; $('trainingDetails').textContent = `Iteration ${i.toLocaleString()} / ${iterations.toLocaleString()} · loss ${fmt(loss(), 4)} · w ${fmt(w, 3)} · b ${fmt(b, 3)}`; update();
+          if (i < iterations) { requestAnimationFrame(batch) } else { lossHistory.push(loss()); training = false; $('trainBtn').disabled = false; $('modelState').textContent = 'Training complete · model parameters updated'; update() }
+        }
+        requestAnimationFrame(batch);
+      }
+      function setParam(id, fn) { $(id).addEventListener('input', e => { fn(+e.target.value); update() }) }
+      setParam('threshold', v => { threshold = v });
+      $('lr').addEventListener('input', e => $('lrOut').textContent = fmt(+e.target.value, 3)); $('iters').addEventListener('input', e => $('itersOut').textContent = e.target.value);
+      $('showProb').addEventListener('change', update); $('showBoundary').addEventListener('change', update);
+      $('trainBtn').addEventListener('click', train); $('dataBtn').addEventListener('click', () => { generate(100); lossHistory = []; $('modelState').textContent = 'New dataset generated' }); $('resetBtn').addEventListener('click', () => { w = .65; b = -2.5; threshold = .5; $('threshold').value = threshold; lossHistory = []; update(); $('modelState').textContent = 'Parameters reset' });
+      $('playBtn').addEventListener('click', () => { playing = !playing; $('playBtn').textContent = playing ? 'Ⅱ Pause' : '▶ Play' });
+      $('demoThreshold').addEventListener('input', e => { $('demoThresholdValue').textContent = fmt(+e.target.value); $('demoDecision').textContent = '0.85 → ' + (.85 >= +e.target.value ? 'Pass' : 'Fail') });
+      $('oddsP').addEventListener('input', e => { let p = +e.target.value, o = p / (1 - p), l = Math.log(o); $('oddsPVal').textContent = fmt(p); $('oddsProb').textContent = fmt(p); $('oddsOdds').textContent = fmt(o); $('oddsLogit').textContent = fmt(l); $('oddsMeaning').textContent = p > .5 ? 'More likely' : p < .5 ? 'Less likely' : 'Even odds' });
+      function graphPoint(e) {
+        const r = main.getBoundingClientRect(), m = { l: 58, r: 24, t: 28, b: 45 }, pw = r.width - m.l - m.r, ph = r.height - m.t - m.b;
+        const x = (e.clientX - r.left - m.l) / pw * 10, y = e.clientY - r.top;
+        return { r, m, pw, ph, x, y, inPlot: x >= 0 && x <= 10 && y >= m.t && y <= r.height - m.b };
+      }
+      function nearProbabilityCurve(point) {
+        return $('showProb').checked && point.inPlot && Math.abs(point.y - (point.m.t + (1 - prob(point.x)) * point.ph)) <= 18;
+      }
+      main.addEventListener('pointerdown', e => {
+        const point = graphPoint(e);
+        if (e.button !== 0 || !nearProbabilityCurve(point)) return;
+        curveDrag = {
+          pointerId: e.pointerId,
+          pointerX: e.clientX,
+          pointerY: e.clientY,
+          startX: point.x,
+          startProbability: prob(point.x),
+          startWeight: w,
+          startBias: b,
+          plotWidth: point.pw,
+          plotHeight: point.ph,
+          moved: false
+        };
+        main.setPointerCapture(e.pointerId);
+        main.style.cursor = 'grabbing';
+        $('tip').style.display = 'none';
+        e.preventDefault();
+      });
+      main.addEventListener('pointermove', e => {
+        if (curveDrag) {
+          if (curveDrag.pointerId !== e.pointerId) return;
+          const dx = e.clientX - curveDrag.pointerX, dy = e.clientY - curveDrag.pointerY;
+          curveDrag.moved = curveDrag.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3;
+          const x = clamp(curveDrag.startX + dx / curveDrag.plotWidth * 10, 0, 10);
+          const p = clamp(curveDrag.startProbability - dy / curveDrag.plotHeight, .001, .999);
+          const deltaLogit = Math.log(p / (1 - p)) - (curveDrag.startWeight * x + curveDrag.startBias);
+          const parameterScale = 1 / (x * x + 1);
+          w = clamp(curveDrag.startWeight + x * deltaLogit * parameterScale, -2, 2);
+          b = clamp(curveDrag.startBias + deltaLogit * parameterScale, -8, 8);
+          $('tip').style.display = 'none';
+          update();
+          e.preventDefault();
+          return;
+        }
+        main.style.cursor = nearProbabilityCurve(graphPoint(e)) ? 'grab' : 'crosshair';
+      });
+      function endCurveDrag(e, allowClick) {
+        if (!curveDrag || curveDrag.pointerId !== e.pointerId) return;
+        suppressClick = allowClick && curveDrag.moved;
+        curveDrag = null;
+        main.style.cursor = 'crosshair';
+        if (main.hasPointerCapture(e.pointerId)) main.releasePointerCapture(e.pointerId);
+      }
+      main.addEventListener('pointerup', e => endCurveDrag(e, true));
+      main.addEventListener('pointercancel', e => endCurveDrag(e, false));
+      main.addEventListener('mousemove', e => { if (curveDrag) return; const r = main.getBoundingClientRect(), m = { l: 58, r: 24 }, x = clamp((e.clientX - r.left - m.l) / (r.width - m.l - m.r) * 10, 0, 10), y = clamp(1 - (e.clientY - r.top - 28) / (r.height - 73), 0, 1); let nearest = null, dist = Infinity; data.forEach(d => { let dd = Math.abs(d.x - x) + Math.abs(prob(d.x) - y) * 5; if (dd < dist) { dist = dd; nearest = d } }); if (nearest && dist < 1.2) { const p = prob(nearest.x), tip = $('tip'); tip.style.display = 'block'; tip.style.left = Math.min(e.clientX - r.left + 12, r.width - 220) + 'px'; tip.style.top = Math.max(10, e.clientY - r.top - 45) + 'px'; tip.innerHTML = `<b>Observation ${nearest.id}</b><br>Study hours: ${fmt(nearest.x)}<br>Actual: ${nearest.y ? 'Pass (1)' : 'Fail (0)'}<br>Probability of pass: ${fmt(p, 3)}<br>Predicted: ${p >= threshold ? 'Pass (1)' : 'Fail (0)'}`; } else $('tip').style.display = 'none' });
+      main.addEventListener('click', e => { if (suppressClick) { suppressClick = false; return } const r = main.getBoundingClientRect(), x = clamp((e.clientX - r.left - 58) / (r.width - 82) * 10, 0, 10); let near = data.reduce((a, d) => Math.abs(d.x - x) < Math.abs(a.x - x) ? d : a, data[0]); selected = near.id; update() });
+      main.addEventListener('mouseleave', () => $('tip').style.display = 'none');
+      function loop() { if (playing) { anim += 1; if (anim % 2 === 0) drawMain() } requestAnimationFrame(loop) }
+      window.addEventListener('resize', update);
+      $('oddsP').dispatchEvent(new Event('input')); $('lrOut').textContent = fmt(+$('lr').value, 3); $('itersOut').textContent = $('iters').value;
+      generate(100); loop();
+    })();
+  </script>
+</body>
+
+</html>
