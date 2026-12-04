@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Vector Machine · Interactive Lab</title>
+
+<!-- ============================================================
+     INLINE CSS — light theme, no external dependencies
+     ============================================================ -->
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f7f8fb;
+  --card:#ffffff;
+  --ink:#0f172a;
+  --body:#334155;
+  --mut:#64748b;
+  --line:#e6e9f0;
+  --line2:#eef2f7;
+  --ind:#4f46e5;
+  --ind-soft:#eef2ff;
+  --emr:#059669;
+  --emr-soft:#ecfdf5;
+  --amb:#d97706;
+  --amb-soft:#fffbeb;
+  --ros:#e11d48;
+  --sky:#0284c7;
+  --shadow:0 10px 30px -14px rgba(15,23,42,.14);
+  --shadow-sm:0 4px 14px -8px rgba(15,23,42,.12);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.mono{font-family:"JetBrains Mono","SF Mono",Consolas,"Cascadia Code",monospace}
+a{color:var(--ind);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- Sticky top nav with scroll progress ---------- */
+.nav{
+  position:sticky;top:0;z-index:50;
+  background:rgba(255,255,255,.86);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.nav-inner{
+  max-width:1080px;margin:0 auto;
+  display:flex;align-items:center;gap:14px;
+  padding:10px 18px;
+}
+.brand{
+  width:30px;height:30px;border-radius:9px;
+  background:linear-gradient(135deg,#4f46e5,#7c3aed);
+  color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;
+  flex-shrink:0;
+}
+.brand-txt{font-weight:800;font-size:14px;line-height:1.1}
+.brand-txt small{display:block;font-weight:500;color:var(--mut);font-size:11px}
+.nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav-links a{
+  font-size:12px;font-weight:600;color:var(--body);
+  padding:6px 10px;border-radius:9px;
+}
+.nav-links a:hover{background:var(--ind-soft);color:var(--ind);text-decoration:none}
+.nav-links a.active{background:var(--ind);color:#fff}
+.progress{height:3px;background:linear-gradient(90deg,var(--ind),var(--emr));width:0;transition:width .1s linear}
+
+/* ---------- Layout ---------- */
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+section.lab{padding:64px 0;border-top:1px solid transparent}
+.kicker{
+  display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ind);background:var(--ind-soft);
+  padding:5px 12px;border-radius:99px;margin-bottom:14px;
+}
+.lab h2{font-size:clamp(1.5rem,3.4vw,2.1rem);line-height:1.2;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+.lab p.lead{color:var(--body);font-size:16px;line-height:1.7;max-width:760px;margin:0 0 22px}
+.lab p{color:var(--body);line-height:1.7;margin:0 0 14px}
+.lab ul{color:var(--body);line-height:1.7}
+.lab code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;background:var(--line2);padding:1px 6px;border-radius:5px}
+.math{
+  background:#fbfcfe;border:1px solid var(--line);border-left:4px solid var(--ind);
+  border-radius:12px;padding:14px 18px;margin:16px 0;
+  font:14px/1.7 "JetBrains Mono",Consolas,monospace;color:var(--ink);overflow-x:auto;
+}
+
+/* ---------- Cards / panels ---------- */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.card-h{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:11px 16px;border-bottom:1px solid var(--line2);background:#fcfdff;
+  font-size:13px;font-weight:700;
+}
+.card-h .hint{font-weight:500;color:var(--mut);font-size:11px}
+.card-b{padding:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid2 .span2{grid-column:1/-1}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+
+/* ---------- Controls ---------- */
+.controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 0 16px}
+.controls .grp{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.controls label{display:flex;align-items:center;gap:7px}
+.controls input[type=range]{width:110px;accent-color:var(--ind);cursor:pointer}
+.controls .val{font-family:"JetBrains Mono",Consolas,monospace;color:var(--ind);font-weight:700;min-width:22px;text-align:center}
+.btn{
+  font:inherit;font-size:13px;font-weight:650;color:var(--body);
+  border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:10px;cursor:pointer;
+  transition:all .15s;
+}
+.btn:hover{border-color:var(--ind);color:var(--ind)}
+.btn.pri{background:var(--ind);border-color:var(--ind);color:#fff}
+.btn.pri:hover{background:#4338ca}
+.btn.ghost{background:transparent}
+.seg{display:inline-flex;gap:2px;padding:3px;background:#f1f5f9;border:1px solid var(--line);border-radius:11px}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:8px;font-size:12px;font-weight:650;color:var(--body);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ind);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer}
+.chk input{accent-color:var(--ind);width:16px;height:16px}
+
+/* ---------- Stats / pills ---------- */
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0}
+.pill{
+  font:600 12px "JetBrains Mono",Consolas,monospace;
+  padding:5px 11px;border-radius:9px;border:1px solid var(--line);background:#f8fafc;color:var(--body);
+}
+.pill.ind{background:var(--ind-soft);border-color:#c7d2fe;color:#4338ca}
+.pill.emr{background:var(--emr-soft);border-color:#a7f3d0;color:#047857}
+.pill.amb{background:var(--amb-soft);border-color:#fde68a;color:#92400e}
+.pill.ros{background:#fef2f2;border-color:#fecaca;color:#9f1239}
+
+/* ---------- Table ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+.tbl th{background:#f8fafc;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:9px 13px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 13px;border-bottom:1px solid var(--line2);font-family:"JetBrains Mono",Consolas,monospace}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.hl td{background:var(--emr-soft)}
+.tbl b{color:var(--ink)}
+
+/* ---------- Reveal animation ---------- */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ---------- Hero ---------- */
+.hero{
+  text-align:center;padding:90px 0 50px;
+  background:
+    radial-gradient(circle at 18% 20%,rgba(79,70,229,.10),transparent 42%),
+    radial-gradient(circle at 82% 30%,rgba(5,150,105,.10),transparent 42%),
+    radial-gradient(circle at 50% 90%,rgba(217,119,6,.07),transparent 45%);
+}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.08;letter-spacing:-.03em;margin:0 0 16px;font-weight:800}
+.hero h1 .grad{background:linear-gradient(120deg,#4f46e5,#059669,#d97706);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:clamp(15px,2.4vw,19px);color:var(--body);max-width:680px;margin:0 auto 26px;line-height:1.6}
+.hero .steps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+.hero .steps span{font:600 12px "JetBrains Mono",Consolas,monospace;background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:99px;box-shadow:var(--shadow-sm)}
+.hero .arrow{margin:34px 0 0;font-size:22px;color:var(--mut);animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mut);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.note{font-size:13px;color:var(--mut);font-style:italic;margin-top:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--body);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.1)}
+
+/* ---------- Theory docs (below hero, centered 60%, 90% on mobile) ---------- */
+.docs{background:#fff;border-top:1px solid var(--line);padding:56px 0 80px}
+.docs .w{width:60%;margin:0 auto}
+@media(max-width:760px){.docs .w{width:90%}}
+.sec{margin-bottom:48px}
+.sec h2{font-size:1.55rem;line-height:1.25;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+.sec p{color:var(--body);line-height:1.72;margin:0 0 14px}
+.sec ul{color:var(--body);line-height:1.72;margin:0 0 14px;padding-left:20px}
+.sec li{margin-bottom:5px}
+pre{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;font:13px/1.65 "JetBrains Mono",Consolas,monospace;margin:14px 0}
+
+/* ---------- Hero interactive stage (100% × 100dvh, no inner scroll) ---------- */
+.stage{
+  width:100%;height:100dvh;min-height:560px;max-height:100dvh;
+  overflow:hidden;display:flex;flex-direction:column;gap:10px;
+  padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:
+    radial-gradient(circle at 12% 12%,rgba(79,70,229,.08),transparent 40%),
+    radial-gradient(circle at 88% 88%,rgba(5,150,105,.07),transparent 42%),#f7f8fb;
+}
+.s-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;flex-shrink:0;z-index:20;overflow:hidden}
+.s-hud{background:transparent;border:none;border-radius:0;box-shadow:none;padding:7px 0;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;flex-shrink:0}
+.s-logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;flex-shrink:0}
+.s-title{font-weight:800;font-size:14px;line-height:1.1}
+.s-title small{display:block;font-weight:500;color:var(--mut);font-size:11px}
+.s-cw{position:relative;flex:1;min-height:0;border:none;border-radius:0;overflow:hidden;background:transparent;box-shadow:none}
+.s-below{padding:16px;max-width:1080px;margin:0 auto}
+.s-below .s-panel{margin-bottom:14px}
+.s-dock-wrap{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px 16px}
+.s-panel{display:flex;flex-direction:column;min-height:0;background:transparent;border:none;border-radius:0;overflow:hidden;box-shadow:none}
+.s-ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line2);background:transparent;font-size:12px;font-weight:700;flex-wrap:wrap}
+.s-cw canvas,.s-cw svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas{touch-action:none;cursor:crosshair}
+.s-crumb{position:absolute;top:8px;left:8px;right:8px;pointer-events:none;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:9px;padding:4px 10px;font:600 11px "JetBrains Mono",Consolas,monospace;color:var(--body)}
+.s-dock{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0}
+.s-dock .grp{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650}
+.s-dock label.grp{cursor:pointer}
+.s-dock input[type=range]{width:78px;accent-color:var(--ind);cursor:pointer}
+.s-dock .val{font-family:"JetBrains Mono",Consolas,monospace;color:var(--ind);font-weight:700;min-width:18px;text-align:center}
+.s-dock select{border:1px solid var(--line);border-radius:8px;padding:3px 6px;background:#f1f5f9;font-size:12px}
+/* touch targets: remove 300ms tap delay on interactive elements */
+button,a,select,.btn,.seg,.chk,input[type=range]{touch-action:manipulation}
+/* table scroll wrapper for wide tables on narrow screens */
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* responsive: stage stays full viewport on small screens */
+@media(max-width:960px){.s-panel{min-height:300px}.stage{height:auto;min-height:100dvh}}
+/* responsive: compact touch layout at ≤ 560px */
+@media(max-width:560px){
+  .s-bar{gap:6px}
+  .s-hud{padding:6px 8px;gap:6px}
+  .s-dock{gap:6px}
+  .btn{font-size:14px;padding:10px 16px;min-height:36px}
+  .s-dock input[type=range]{width:60px;height:24px}
+  .s-dock select{font-size:13px;padding:6px 8px;min-height:32px}
+  .s-dock .grp{font-size:13px;gap:6px}
+  .chk input{width:20px;height:20px}
+  .s-ph{font-size:11px;padding:6px 8px}
+  .s-crumb{font-size:10px;padding:3px 6px}
+  .pill{font-size:11px;padding:5px 8px}
+  .s-logo{width:28px;height:28px}
+  .s-title{font-size:12px}
+  .s-title small{font-size:10px}
+  .nav-links{gap:2px}
+  .nav-links a{font-size:10px;padding:5px 6px}
+  .nav-inner{padding:8px 12px;gap:8px}
+  .brand-txt{font-size:12px}
+  .brand-txt small{font-size:10px}
+  .docs .w{width:94%}
+  .sec h2{font-size:1.3rem}
+  pre{font-size:11px;padding:12px}
+  .math{font-size:12px;padding:10px 12px}
+  .tbl{min-width:340px}
+}
+
+/* ---------- SVM-specific: info panel ---------- */
+.s-info{flex:1;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.info-sec{font-size:12px}
+.info-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:4px}
+.math-sm{background:#fbfcfe;border:1px solid var(--line);border-left:3px solid var(--ind);border-radius:8px;padding:7px 10px;font:11px/1.6 "JetBrains Mono",Consolas,monospace;color:var(--ink);overflow-x:auto}
+.sv-scroll{max-height:180px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line2);border-radius:8px}
+.sv-scroll .tbl{margin:0}
+.sv-scroll .tbl th{position:sticky;top:0;z-index:1}
+.info-hide{display:none}
+/* legend on canvas */
+.s-legend{position:absolute;bottom:8px;left:8px;pointer-events:none;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:9px;padding:5px 10px;font:600 10px "JetBrains Mono",Consolas,monospace;color:var(--body);display:flex;gap:10px;flex-wrap:wrap}
+.s-legend span{display:inline-flex;align-items:center;gap:4px}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     HERO INTERACTIVE STAGE — 100% × 100dvh, no inner scrolling
+     ============================================================ -->
+<section class="stage" id="stageLab">
+  <div class="s-bar">
+    <div class="s-hud">
+      <div class="s-logo">SV</div>
+      <div class="s-title">Support Vector Machine<small>Margin · kernels · SMO optimization</small></div>
+      <span class="pill emr" id="stAcc">Acc: —</span>
+      <span class="pill" id="stSV">SVs: —</span>
+      <span class="pill ind" id="stPass">Pass: —</span>
+    </div>
+    <div class="s-hud">
+      <span class="seg" id="stDs">
+        <button data-d="linear" class="on">Linear</button>
+        <button data-d="overlap">Overlap</button>
+        <button data-d="circles">Circles</button>
+        <button data-d="xor">XOR</button>
+        <button data-d="moons">Moons</button>
+      </span>
+      <a class="btn" href="#t1">Theory ↓</a>
+    </div>
+  </div>
+  <div class="s-cw" id="stCw">
+    <canvas id="stCv"></canvas>
+    <div class="s-crumb" id="stCrumb">Press ▶ Train to start</div>
+    <div class="s-legend" id="stLegend">
+      <span><span class="swatch" style="background:#4f46e5"></span>+1</span>
+      <span><span class="swatch" style="background:#d97706"></span>−1</span>
+      <span><span class="swatch" style="background:#fff;border:2px solid #4f46e5"></span>SV</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     BELOW THE FOLD — info panel + dock controls
+     ============================================================ -->
+<section class="s-below">
+  <div class="s-panel">
+    <div class="s-ph">
+      <span>Model info</span>
+      <span class="hint" id="stKerHint">rbf</span>
+    </div>
+    <div class="s-info" id="stInfo"></div>
+  </div>
+  <div class="s-dock-wrap">
+    <div class="s-hud s-dock">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn pri" id="stTrain">▶ Train</button>
+        <button class="btn" id="stReset">Reset</button>
+        <button class="btn" id="stCsv">Export CSV</button>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <label class="grp">C <input id="stC" type="range" min="-2" max="2" step="0.1" value="0"><span class="val" id="stVC">1.0</span></label>
+        <label class="grp">Kernel <select id="stKer"><option value="linear">linear</option><option value="poly">poly</option><option value="rbf" selected>rbf</option></select></label>
+        <label class="grp" id="stDegGrp">d <input id="stDeg" type="range" min="2" max="5" step="1" value="2"><span class="val" id="stVDeg">2</span></label>
+        <label class="grp" id="stGamGrp">γ <input id="stGam" type="range" min="-2" max="2" step="0.1" value="-0.3"><span class="val" id="stVGam">0.50</span></label>
+        <label class="grp">Speed <select id="stSpd"><option value="1">0.5×</option><option value="3" selected>1×</option><option value="10">3×</option></select></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TOP NAV
+     ============================================================ -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="brand">SV</div>
+    <div class="brand-txt">Support Vector Machine<small>Interactive Lab</small></div>
+    <div class="nav-links">
+      <a href="#t1">1 · Separating line</a>
+      <a href="#t2">2 · Margin</a>
+      <a href="#t3">3 · Support vectors</a>
+      <a href="#t4">4 · Soft margin</a>
+      <a href="#t5">5 · Kernel trick</a>
+      <a href="#t6">6 · Training</a>
+    </div>
+  </div>
+  <div class="progress" id="progress"></div>
+</nav>
+
+<!-- ============================================================
+     THEORY SECTIONS — below the hero, centered 60% width
+     ============================================================ -->
+<main class="docs"><div class="w">
+
+  <div class="sec" id="t1">
+    <span class="kicker">Step 1 · Separating line</span>
+    <h2>Drawing the boundary</h2>
+    <p>A support vector machine classifies points by drawing a <b>decision boundary</b> (a line in 2-D, a plane in 3-D, a hyperplane in higher dimensions) that separates the two classes. The boundary is the set of points where the decision function equals zero.</p>
+    <div class="math">f(x) = w · x + b = 0<br>predict(x) = sign(f(x)) = +1 if f(x) ≥ 0,  −1 otherwise</div>
+    <p>Infinitely many lines can separate two classes. The SVM picks the <b>optimal</b> one — not just any separator, but the one that sits as far as possible from the nearest point of each class.</p>
+  </div>
+
+  <div class="sec" id="t2">
+    <span class="kicker">Step 2 · Margin</span>
+    <h2>Maximizing the margin</h2>
+    <p>The <b>margin</b> is the total distance from the decision boundary to the nearest positive point and the nearest negative point. A wider margin means more room for noise and new data, so the classifier generalises better. The SVM maximises this margin.</p>
+    <div class="math">margin = 2 / ‖w‖<br>maximise  2/‖w‖   ⟺   minimise  ½ ‖w‖²<br>subject to  yᵢ (w · xᵢ + b) ≥ 1   for all i</div>
+    <div id="theoryMargin"></div>
+  </div>
+
+  <div class="sec" id="t3">
+    <span class="kicker">Step 3 · Support vectors</span>
+    <h2>Only these points matter</h2>
+    <p>Most training points lie safely behind the margin and have <code>αᵢ = 0</code>. They do not affect the boundary at all. The few points that sit <b>on</b> the margin (or inside it, in the soft-margin case) have <code>αᵢ &gt; 0</code> — these are the <b>support vectors</b>. The entire model is built from them alone.</p>
+    <div class="math">w = Σᵢ αᵢ yᵢ xᵢ<br>f(x) = Σᵢ αᵢ yᵢ K(xᵢ, x) + b<br>αᵢ &gt; 0  only for support vectors</div>
+    <div id="theorySV"></div>
+  </div>
+
+  <div class="sec" id="t4">
+    <span class="kicker">Step 4 · Soft margin</span>
+    <h2>Allowing violations</h2>
+    <p>Real data is rarely perfectly separable. The <b>soft-margin</b> SVM introduces a slack variable <code>ξᵢ ≥ 0</code> for each point, allowing it to cross the margin or even the boundary. The parameter <b>C</b> controls the trade-off: a large C penalises violations heavily (low bias, high variance); a small C tolerates them (higher bias, lower variance).</p>
+    <div class="math">minimise  ½ ‖w‖² + C Σᵢ ξᵢ<br>subject to  yᵢ (w · xᵢ + b) ≥ 1 − ξᵢ ,  ξᵢ ≥ 0<br>dual:  0 ≤ αᵢ ≤ C ,  Σᵢ αᵢ yᵢ = 0</div>
+    <div id="theoryC"></div>
+  </div>
+
+  <div class="sec" id="t5">
+    <span class="kicker">Step 5 · Kernel trick</span>
+    <h2>Mapping to higher dimensions</h2>
+    <p>When data is not linearly separable, we can map it to a higher-dimensional space where a linear separator exists. The <b>kernel trick</b> computes the inner product in that space without ever visiting it explicitly, so the cost is the same as a linear SVM.</p>
+    <div class="math">K(x, z) = φ(x) · φ(z)<br>linear:      K(x, z) = x · z<br>polynomial:  K(x, z) = (x · z + 1)<sup>d</sup><br>RBF:         K(x, z) = exp(−γ ‖x − z‖²)</div>
+    <p>Switch between <b>linear</b>, <b>poly</b>, and <b>rbf</b> in the dock and watch the boundary bend. The RBF kernel maps to an infinite-dimensional space and can separate any dataset given a suitable <code>γ</code>.</p>
+    <div id="theoryKernel"></div>
+  </div>
+
+  <div class="sec" id="t6">
+    <span class="kicker">Step 6 · Training</span>
+    <h2>Solving the dual problem</h2>
+    <p>Instead of optimising <code>w</code> and <code>b</code> directly, the SVM solves the <b>dual</b> problem: find the Lagrange multipliers <code>αᵢ</code> that maximise the dual objective. <b>SMO</b> (Sequential Minimal Optimization) breaks this into the smallest possible subproblems — optimising two <code>α</code> values at a time while keeping the rest fixed.</p>
+    <div class="math">maximise  W(α) = Σᵢ αᵢ − ½ Σᵢ Σⱼ αᵢ αⱼ yᵢ yⱼ K(xᵢ, xⱼ)<br>subject to  0 ≤ αᵢ ≤ C ,  Σᵢ αᵢ yᵢ = 0</div>
+<pre>repeat:
+    num_changed = 0
+    for i in 1..n:
+        E_i = f(x_i) − y_i          # prediction error
+        if KKT violated for α_i:
+            pick j ≠ i at random
+            optimise the pair (α_i, α_j) analytically
+            update b
+            num_changed += 1
+until num_changed == 0   # converged</pre>
+    <div id="theoryTrain"></div>
+  </div>
+
+  <footer>
+    <span>Support Vector Machine · Interactive Lab · single file · vanilla JS · light theme</span>
+    <a href="#stageLab">↑ Back to the lab</a>
+  </footer>
+
+</div></main>
+
+<!-- ============================================================
+     INLINE JAVASCRIPT — real SMO algorithm, no dependencies
+     ============================================================ -->
+<script>
+"use strict";
+/* ============================================================
+   0. SMALL UTILITIES
+   ============================================================ */
+const $ = id => document.getElementById(id);
+// seeded RNG (mulberry32) so each training run is reproducible
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+// Gaussian noise via Box–Muller transform
+function gaussian(rng){
+  let u1 = rng(); while(u1 < 1e-12) u1 = rng();
+  const u2 = rng();
+  return Math.sqrt(-2*Math.log(u1)) * Math.cos(2*Math.PI*u2);
+}
+const fmt = (v,d=2)=> Number.isFinite(v)? v.toFixed(d) : "—";
+
+/* ============================================================
+   1. DATASET GENERATION  (2 features, binary label ±1)
+   ============================================================ */
+const DATA_LO = -2.5, DATA_HI = 2.5, DATA_SPAN = DATA_HI - DATA_LO;
+let currentDataset = "linear";
+
+function genDataset(key, n, rng){
+  const data = [];
+  const half = Math.floor(n/2);
+  if(key === "linear"){
+    for(let i=0;i<half;i++)
+      data.push({x:[-1.2+gaussian(rng)*0.5, -1.2+gaussian(rng)*0.5], y:+1});
+    for(let i=0;i<n-half;i++)
+      data.push({x:[ 1.2+gaussian(rng)*0.5,  1.2+gaussian(rng)*0.5], y:-1});
+  }else if(key === "overlap"){
+    for(let i=0;i<half;i++)
+      data.push({x:[-0.7+gaussian(rng)*0.8, -0.7+gaussian(rng)*0.8], y:+1});
+    for(let i=0;i<n-half;i++)
+      data.push({x:[ 0.7+gaussian(rng)*0.8,  0.7+gaussian(rng)*0.8], y:-1});
+  }else if(key === "circles"){
+    for(let i=0;i<half;i++){
+      const r=rng()*0.9, t=rng()*2*Math.PI;
+      data.push({x:[r*Math.cos(t)+gaussian(rng)*0.15, r*Math.sin(t)+gaussian(rng)*0.15], y:+1});
+    }
+    for(let i=0;i<n-half;i++){
+      const r=1.6+rng()*0.9, t=rng()*2*Math.PI;
+      data.push({x:[r*Math.cos(t)+gaussian(rng)*0.15, r*Math.sin(t)+gaussian(rng)*0.15], y:-1});
+    }
+  }else if(key === "xor"){
+    const centers = [[-1.3,-1.3,+1],[1.3,-1.3,-1],[-1.3,1.3,-1],[1.3,1.3,+1]];
+    for(let i=0;i<n;i++){
+      const [cx,cy,lbl] = centers[i%4];
+      data.push({x:[cx+gaussian(rng)*0.35, cy+gaussian(rng)*0.35], y:lbl});
+    }
+  }else if(key === "moons"){
+    for(let i=0;i<half;i++){
+      const t = Math.PI*rng();
+      data.push({x:[Math.cos(t)*1.3+0.3+gaussian(rng)*0.2, Math.sin(t)*1.3+gaussian(rng)*0.2], y:+1});
+    }
+    for(let i=0;i<n-half;i++){
+      const t = Math.PI+Math.PI*rng();
+      data.push({x:[Math.cos(t)*1.3-0.3+gaussian(rng)*0.2, Math.sin(t)*1.3+gaussian(rng)*0.2], y:-1});
+    }
+  }
+  return data;
+}
+
+// global train/test
+let RNG_STATE = 20241203;
+let trainData = [], testData = [];
+function regenerate(seed){
+  RNG_STATE = seed || RNG_STATE;
+  const rng = mulberry32(RNG_STATE);
+  trainData = genDataset(currentDataset, 40, rng);
+  testData  = genDataset(currentDataset, 20, rng);
+}
+regenerate();
+
+/* ============================================================
+   2. SVM ENGINE  (kernels, SMO, decision function, metrics)
+   ============================================================ */
+
+/* ---- kernel function ---- */
+function kern(x, z, type, params){
+  const dot = x[0]*z[0] + x[1]*z[1];
+  if(type === "linear") return dot;
+  if(type === "poly")   return Math.pow(dot + 1, params.degree);
+  /* rbf */
+  const dx = x[0]-z[0], dy = x[1]-z[1];
+  return Math.exp(-params.gamma * (dx*dx + dy*dy));
+}
+
+/* ---- SVM state ---- */
+function createSVM(kernelType, kernelParams, C, n){
+  return {
+    alpha: new Array(n).fill(0),
+    b: 0,
+    kernelType, kernelParams, C,
+    passes: 0, changes: 0, trained: false,
+  };
+}
+
+/* ---- decision function: f(x) = Σ αᵢ yᵢ K(xᵢ,x) + b ---- */
+function svmDecision(x, svm, data){
+  let f = svm.b;
+  const a = svm.alpha, kt = svm.kernelType, kp = svm.kernelParams;
+  for(let i=0;i<data.length;i++){
+    if(a[i] > 1e-8) f += a[i] * data[i].y * kern(data[i].x, x, kt, kp);
+  }
+  return f;
+}
+
+/* ---- one pass of simplified SMO ---- */
+function smoPass(svm, data, rng){
+  const n = data.length, C = svm.C, tol = 1e-3;
+  const a = svm.alpha, kt = svm.kernelType, kp = svm.kernelParams;
+  let numChanged = 0;
+  for(let i=0;i<n;i++){
+    const xi = data[i].x, yi = data[i].y;
+    const Ei = svmDecision(xi, svm, data) - yi;
+    if((yi*Ei < -tol && a[i] < C) || (yi*Ei > tol && a[i] > 0)){
+      // pick j ≠ i randomly
+      let j = Math.floor(rng()*n);
+      if(j === i) j = (j+1) % n;
+      const xj = data[j].x, yj = data[j].y;
+      const Ej = svmDecision(xj, svm, data) - yj;
+      const aiOld = a[i], ajOld = a[j];
+      // compute L and H
+      let L, H;
+      if(yi !== yj){
+        L = Math.max(0, a[j] - a[i]);
+        H = Math.min(C, C + a[j] - a[i]);
+      }else{
+        L = Math.max(0, a[i] + a[j] - C);
+        H = Math.min(C, a[i] + a[j]);
+      }
+      if(L >= H - 1e-10) continue;
+      // eta
+      const Kii = kern(xi,xi,kt,kp), Kjj = kern(xj,xj,kt,kp), Kij = kern(xi,xj,kt,kp);
+      const eta = Kii + Kjj - 2*Kij;
+      if(eta <= 1e-10) continue;
+      // update alpha[j]
+      a[j] += yj * (Ei - Ej) / eta;
+      a[j] = Math.max(L, Math.min(H, a[j]));
+      if(Math.abs(a[j] - ajOld) < 1e-5) continue;
+      // update alpha[i]
+      a[i] += yi * yj * (ajOld - a[j]);
+      // update b
+      const bi = svm.b - Ei - yi*(a[i]-aiOld)*Kii - yj*(a[j]-ajOld)*Kij;
+      const bj = svm.b - Ej - yi*(a[i]-aiOld)*Kij - yj*(a[j]-ajOld)*Kjj;
+      if(a[i] > 0 && a[i] < C) svm.b = bi;
+      else if(a[j] > 0 && a[j] < C) svm.b = bj;
+      else svm.b = (bi + bj) / 2;
+      numChanged++;
+    }
+  }
+  svm.passes++;
+  svm.changes = numChanged;
+  return numChanged;
+}
+
+/* ---- metrics ---- */
+function svmAccuracy(data, svm){
+  let correct = 0;
+  for(const d of data){
+    const pred = svmDecision(d.x, svm, data) >= 0 ? 1 : -1;
+    if(pred === d.y) correct++;
+  }
+  return correct / data.length;
+}
+function svmMisclassified(data, svm){
+  let miss = 0;
+  for(const d of data){
+    const pred = svmDecision(d.x, svm, data) >= 0 ? 1 : -1;
+    if(pred !== d.y) miss++;
+  }
+  return miss;
+}
+
+/* ---- support vectors: points where α > threshold ---- */
+function getSupportVectors(data, svm){
+  const svs = [];
+  for(let i=0;i<data.length;i++){
+    if(svm.alpha[i] > 1e-5)
+      svs.push({idx:i, x:data[i].x, y:data[i].y, alpha:svm.alpha[i]});
+  }
+  return svs;
+}
+
+/* ---- ||w|| and margin ---- */
+function getWMag(svm, data){
+  const a = svm.alpha, kt = svm.kernelType, kp = svm.kernelParams;
+  let w2 = 0;
+  for(let i=0;i<data.length;i++){
+    if(a[i] < 1e-8) continue;
+    for(let j=0;j<data.length;j++){
+      if(a[j] < 1e-8) continue;
+      w2 += a[i]*a[j]*data[i].y*data[j].y*kern(data[i].x, data[j].x, kt, kp);
+    }
+  }
+  return Math.sqrt(Math.max(0, w2));
+}
+function getMargin(svm, data){
+  const w = getWMag(svm, data);
+  return w > 1e-9 ? 2/w : 0;
+}
+
+/* ============================================================
+   3. STAGE — hero interactive visualization
+   ============================================================ */
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ST = {
+  C: 1.0, kernelType: "rbf", degree: 2, gamma: 0.501,
+  speed: 3, svm: null, qx: 0.5, qy: 0.3,
+  run: 0, training: false, seed: 42,
+};
+function stageKernParams(){
+  if(ST.kernelType === "poly") return {degree: ST.degree};
+  if(ST.kernelType === "rbf")  return {gamma: ST.gamma};
+  return {};
+}
+function stageInitSVM(){
+  ST.svm = createSVM(ST.kernelType, stageKernParams(), ST.C, trainData.length);
+}
+
+/* ---- canvas setup ---- */
+const stCv = $("stCv"), stCx = stCv.getContext("2d"), stCw = $("stCw");
+const SPAD = {l:36, r:14, t:14, b:28};
+function stGeo(){
+  const r = stCw.getBoundingClientRect();
+  return {w:r.width, h:r.height, pw:r.width-SPAD.l-SPAD.r, ph:r.height-SPAD.t-SPAD.b};
+}
+// data → canvas transforms
+function sx(x1, g){ return SPAD.l + (x1 - DATA_LO)/DATA_SPAN * g.pw; }
+function sy(x2, g){ return SPAD.t + (DATA_HI - x2)/DATA_SPAN * g.ph; }
+// canvas → data
+function invX(px, g){ return DATA_LO + (px - SPAD.l)/g.pw * DATA_SPAN; }
+function invY(py, g){ return DATA_HI - (py - SPAD.t)/g.ph * DATA_SPAN; }
+
+function stResize(){
+  const r = stCw.getBoundingClientRect(), d = devicePixelRatio || 1;
+  stCv.width = Math.max(50, r.width * d);
+  stCv.height = Math.max(50, r.height * d);
+  stCx.setTransform(d, 0, 0, d, 0, 0);
+  stDraw();
+}
+
+/* ---- contour grid (marching squares) ---- */
+const CNX = 100, CNY = 80;
+let contourGrid = null;
+function computeContour(){
+  if(!ST.svm) { contourGrid = null; return; }
+  const g = stGeo();
+  if(g.pw <= 0 || g.ph <= 0) { contourGrid = null; return; }
+  contourGrid = new Float32Array((CNX+1) * (CNY+1));
+  for(let gj=0; gj<=CNY; gj++){
+    const x2 = DATA_LO + gj/CNY * DATA_SPAN;
+    for(let gi=0; gi<=CNX; gi++){
+      const x1 = DATA_LO + gi/CNX * DATA_SPAN;
+      contourGrid[gj*(CNX+1)+gi] = svmDecision([x1, x2], ST.svm, trainData);
+    }
+  }
+}
+
+/* ---- draw decision regions (faint background) ---- */
+function drawRegions(g){
+  if(!contourGrid) return;
+  const RNX = 50, RNY = 40;
+  const cellW = g.pw / RNX, cellH = g.ph / RNY;
+  for(let gj=0; gj<RNY; gj++){
+    for(let gi=0; gi<RNX; gi++){
+      const x1 = DATA_LO + (gi+0.5)/RNX * DATA_SPAN;
+      const x2 = DATA_LO + (gj+0.5)/RNY * DATA_SPAN;
+      const f = svmDecision([x1, x2], ST.svm, trainData);
+      stCx.fillStyle = f >= 0 ? "rgba(79,70,229,0.06)" : "rgba(217,119,6,0.06)";
+      const cx = SPAD.l + gi * cellW;
+      const cy = SPAD.t + (RNY - gj - 1) * cellH;
+      stCx.fillRect(cx, cy, cellW + 0.5, cellH + 0.5);
+    }
+  }
+}
+
+/* ---- draw contour line at a given level (marching squares) ---- */
+function drawContourLevel(g, level, color, lw){
+  if(!contourGrid) return;
+  const cellW = g.pw / CNX, cellH = g.ph / CNY;
+  stCx.strokeStyle = color;
+  stCx.lineWidth = lw;
+  stCx.beginPath();
+  for(let gj=0; gj<CNY; gj++){
+    for(let gi=0; gi<CNX; gi++){
+      const i00 = gj*(CNX+1)+gi;
+      const i10 = i00 + 1;
+      const i01 = i00 + (CNX+1);
+      const i11 = i01 + 1;
+      const v00 = contourGrid[i00] - level;
+      const v10 = contourGrid[i10] - level;
+      const v11 = contourGrid[i11] - level;
+      const v01 = contourGrid[i01] - level;
+      const idx = (v00>0?1:0) | (v10>0?2:0) | (v11>0?4:0) | (v01>0?8:0);
+      if(idx === 0 || idx === 15) continue;
+      // canvas coords of cell corners
+      const cx0 = SPAD.l + gi * cellW;
+      const cx1 = cx0 + cellW;
+      const cyBot = SPAD.t + (CNY - gj) * cellH;     // bottom (x2 = gj)
+      const cyTop = SPAD.t + (CNY - gj - 1) * cellH; // top    (x2 = gj+1)
+      // edge intersection helper
+      const lerp = (a, b, va, vb) => a + (b - a) * (0 - va) / (vb - va);
+      // collect edge crossings: 0=bottom, 1=right, 2=top, 3=left
+      const pts = [];
+      if(v00 * v10 < 0) pts.push([lerp(cx0, cx1, v00, v10), cyBot, 0]);
+      if(v10 * v11 < 0) pts.push([cx1, lerp(cyBot, cyTop, v10, v11), 1]);
+      if(v01 * v11 < 0) pts.push([lerp(cx0, cx1, v01, v11), cyTop, 2]);
+      if(v00 * v01 < 0) pts.push([cx0, lerp(cyBot, cyTop, v00, v01), 3]);
+      if(pts.length < 2) continue;
+      // connect based on case
+      if(idx === 5 || idx === 10){
+        // saddle: connect (0,1) and (2,3)
+        stCx.moveTo(pts[0][0], pts[0][1]);
+        stCx.lineTo(pts[1][0], pts[1][1]);
+        if(pts.length >= 4){
+          stCx.moveTo(pts[2][0], pts[2][1]);
+          stCx.lineTo(pts[3][0], pts[3][1]);
+        }
+      }else{
+        stCx.moveTo(pts[0][0], pts[0][1]);
+        stCx.lineTo(pts[1][0], pts[1][1]);
+      }
+    }
+  }
+  stCx.stroke();
+}
+
+/* ---- main canvas draw ---- */
+function stDraw(){
+  const g = stGeo();
+  if(g.pw <= 0 || g.ph <= 0) return;
+  stCx.clearRect(0, 0, g.w, g.h);
+  // grid + axes
+  stCx.font = "500 10px Consolas,monospace";
+  stCx.fillStyle = "#64748b";
+  stCx.strokeStyle = "rgba(148,163,184,.28)";
+  stCx.lineWidth = 1;
+  for(let v=-2; v<=2; v++){
+    stCx.beginPath(); stCx.moveTo(sx(v,g), SPAD.t); stCx.lineTo(sx(v,g), g.h-SPAD.b); stCx.stroke();
+    stCx.textAlign = "center"; stCx.fillText(v, sx(v,g), g.h-SPAD.b+14);
+  }
+  for(let v=-2; v<=2; v++){
+    stCx.beginPath(); stCx.moveTo(SPAD.l, sy(v,g)); stCx.lineTo(g.w-SPAD.r, sy(v,g)); stCx.stroke();
+    stCx.textAlign = "right"; stCx.fillText(v, SPAD.l-6, sy(v,g)+3);
+  }
+  stCx.textAlign = "center";
+  stCx.font = "700 11px Inter,sans-serif";
+  stCx.fillStyle = "#475569";
+  stCx.fillText("Feature x₁", SPAD.l + g.pw/2, g.h - 4);
+  stCx.save();
+  stCx.translate(11, SPAD.t + g.ph/2);
+  stCx.rotate(-Math.PI/2);
+  stCx.fillText("Feature x₂", 0, 0);
+  stCx.restore();
+  stCx.strokeStyle = "#cbd5e1";
+  stCx.strokeRect(SPAD.l, SPAD.t, g.pw, g.ph);
+
+  // decision regions (faint)
+  if(ST.svm && ST.svm.trained) drawRegions(g);
+
+  // contour lines: margins (dashed) then boundary (solid)
+  if(ST.svm && ST.svm.trained && contourGrid){
+    stCx.setLineDash([4, 4]);
+    drawContourLevel(g, 1, "rgba(79,70,229,.35)", 1.2);
+    drawContourLevel(g, -1, "rgba(217,119,6,.35)", 1.2);
+    stCx.setLineDash([]);
+    drawContourLevel(g, 0, "#0f172a", 2.2);
+  }
+
+  // training points (filled) + test points (hollow)
+  for(const p of trainData){
+    stCx.beginPath();
+    stCx.arc(sx(p.x[0],g), sy(p.x[1],g), 3.6, 0, 6.2832);
+    stCx.fillStyle = p.y > 0 ? "rgba(79,70,229,.75)" : "rgba(217,119,6,.75)";
+    stCx.fill();
+    stCx.strokeStyle = "#fff";
+    stCx.lineWidth = 1.1;
+    stCx.stroke();
+  }
+  for(const p of testData){
+    stCx.beginPath();
+    stCx.arc(sx(p.x[0],g), sy(p.x[1],g), 3.2, 0, 6.2832);
+    stCx.strokeStyle = p.y > 0 ? "#4f46e5" : "#d97706";
+    stCx.lineWidth = 1.5;
+    stCx.stroke();
+  }
+
+  // ring support vectors
+  if(ST.svm && ST.svm.trained){
+    const svs = getSupportVectors(trainData, ST.svm);
+    for(const sv of svs){
+      stCx.beginPath();
+      stCx.arc(sx(sv.x[0],g), sy(sv.x[1],g), 7, 0, 6.2832);
+      stCx.strokeStyle = sv.y > 0 ? "#4f46e5" : "#d97706";
+      stCx.lineWidth = 2;
+      stCx.stroke();
+    }
+  }
+
+  // query point (draggable crosshair)
+  const qx = ST.qx, qy = ST.qy;
+  stCx.setLineDash([5, 4]);
+  stCx.strokeStyle = "rgba(15,23,42,.4)";
+  stCx.lineWidth = 1.2;
+  stCx.beginPath();
+  stCx.moveTo(sx(qx,g), SPAD.t); stCx.lineTo(sx(qx,g), g.h-SPAD.b);
+  stCx.moveTo(SPAD.l, sy(qy,g)); stCx.lineTo(g.w-SPAD.r, sy(qy,g));
+  stCx.stroke();
+  stCx.setLineDash([]);
+  stCx.beginPath();
+  stCx.arc(sx(qx,g), sy(qy,g), 6, 0, 6.2832);
+  stCx.fillStyle = "#0f172a";
+  stCx.fill();
+  stCx.strokeStyle = "#fff";
+  stCx.lineWidth = 2;
+  stCx.stroke();
+
+  // crumb
+  if(ST.svm && ST.svm.trained){
+    const fv = svmDecision([qx, qy], ST.svm, trainData);
+    const cls = fv >= 0 ? "+1" : "−1";
+    $("stCrumb").textContent = `f(${fmt(qx)}, ${fmt(qy)}) = ${fmt(fv,3)} → class ${cls}`;
+  }else if(ST.svm && ST.training){
+    $("stCrumb").textContent = `Training… pass ${ST.svm.passes} (${ST.svm.changes} changes)`;
+  }else{
+    $("stCrumb").textContent = "Press ▶ Train to start";
+  }
+}
+
+/* ---- info panel ---- */
+function stDrawInfo(){
+  const el = $("stInfo");
+  if(!ST.svm){ el.innerHTML = ""; return; }
+  const svm = ST.svm;
+  const svs = svm.trained ? getSupportVectors(trainData, svm) : [];
+  const wMag = svm.trained ? getWMag(svm, trainData) : 0;
+  const margin = svm.trained ? getMargin(svm, trainData) : 0;
+  const trAcc = svm.trained ? svmAccuracy(trainData, svm) : 0;
+  const teAcc = svm.trained ? svmAccuracy(testData, svm) : 0;
+  const teMiss = svm.trained ? svmMisclassified(testData, svm) : 0;
+  const fv = svm.trained ? svmDecision([ST.qx, ST.qy], svm, trainData) : 0;
+
+  // equation
+  let eq;
+  if(svm.kernelType === "linear") eq = "f(x) = Σ αᵢyᵢ(xᵢ·x) + b";
+  else if(svm.kernelType === "poly") eq = `f(x) = Σ αᵢyᵢ(xᵢ·x + 1)^${svm.kernelParams.degree} + b`;
+  else eq = `f(x) = Σ αᵢyᵢ exp(−${fmt(svm.kernelParams.gamma,2)}‖xᵢ−x‖²) + b`;
+
+  // SV table rows
+  let svRows = "";
+  if(svs.length === 0){
+    svRows = `<tr><td colspan="5" style="text-align:center;color:var(--mut)">no support vectors yet</td></tr>`;
+  }else{
+    const shown = svs.slice(0, 50);
+    for(const sv of shown){
+      svRows += `<tr><td>${sv.idx}</td><td>${fmt(sv.x[0])}</td><td>${fmt(sv.x[1])}</td><td>${sv.y>0?"+1":"−1"}</td><td>${fmt(sv.alpha,3)}</td></tr>`;
+    }
+    if(svs.length > 50) svRows += `<tr><td colspan="5" style="text-align:center;color:var(--mut)">… ${svs.length-50} more</td></tr>`;
+  }
+
+  el.innerHTML = `
+    <div class="info-sec">
+      <div class="info-label">Decision function</div>
+      <div class="math-sm">${eq}</div>
+    </div>
+    <div class="info-sec">
+      <div class="info-label">Parameters</div>
+      <div class="pills">
+        <span class="pill ind">‖w‖ = ${fmt(wMag,3)}</span>
+        <span class="pill">b = ${fmt(svm.b,3)}</span>
+        <span class="pill emr">margin = ${fmt(margin,3)}</span>
+      </div>
+    </div>
+    <div class="info-sec">
+      <div class="info-label">Query point</div>
+      <div class="pills">
+        <span class="pill">x = (${fmt(ST.qx)}, ${fmt(ST.qy)})</span>
+        <span class="pill ind">f(x) = ${fmt(fv,3)}</span>
+        <span class="pill ${fv>=0?"emr":"amb"}">class ${fv>=0?"+1":"−1"}</span>
+      </div>
+    </div>
+    <div class="info-sec">
+      <div class="info-label">Metrics</div>
+      <div class="pills">
+        <span class="pill emr">Train ${fmt(trAcc*100,1)}%</span>
+        <span class="pill amb">Test ${fmt(teAcc*100,1)}%</span>
+        <span class="pill ros">Miss ${teMiss}</span>
+      </div>
+    </div>
+    <div class="info-sec">
+      <div class="info-label">Support vectors (${svs.length})</div>
+      <div class="sv-scroll">
+        <table class="tbl">
+          <thead><tr><th>#</th><th>x₁</th><th>x₂</th><th>y</th><th>α</th></tr></thead>
+          <tbody>${svRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* ---- HUD pills ---- */
+function stMetrics(){
+  if(!ST.svm) return;
+  const svm = ST.svm;
+  if(svm.trained){
+    const teAcc = svmAccuracy(testData, svm);
+    const svs = getSupportVectors(trainData, svm);
+    $("stAcc").textContent = "Acc: " + fmt(teAcc*100,1) + "%";
+    $("stSV").textContent = "SVs: " + svs.length;
+  }else{
+    $("stAcc").textContent = "Acc: —";
+    $("stSV").textContent = "SVs: —";
+  }
+  $("stPass").textContent = "Pass: " + svm.passes;
+}
+
+/* ---- full redraw ---- */
+function stDrawAll(){ computeContour(); stDraw(); stDrawInfo(); stMetrics(); renderTheoryLive(); }
+function stDrawQuick(){ computeContour(); stDraw(); stDrawInfo(); }
+
+/* ============================================================
+   4. TRAINING ANIMATION
+   ============================================================ */
+const MAX_PASSES = 500;
+function stStop(){ ST.run++; ST.training = false; }
+
+function stTrain(){
+  stStop();
+  stageInitSVM();
+  const id = ++ST.run;
+  ST.training = true;
+
+  if(reducedMotion){
+    // run all passes at once
+    const rng = mulberry32(ST.seed);
+    for(let p=0; p<MAX_PASSES; p++){
+      const ch = smoPass(ST.svm, trainData, rng);
+      if(ch === 0) break;
+    }
+    ST.svm.trained = true;
+    ST.training = false;
+    stDrawAll();
+    return;
+  }
+
+  // animated: run N passes per frame
+  const passesPerFrame = ST.speed;
+  const rng = mulberry32(ST.seed);
+
+  (function frame(){
+    if(id !== ST.run) return;
+    let converged = false;
+    for(let k=0; k<passesPerFrame; k++){
+      const ch = smoPass(ST.svm, trainData, rng);
+      if(ch === 0 || ST.svm.passes >= MAX_PASSES){ converged = true; break; }
+    }
+    stDrawQuick();
+    stMetrics();
+    if(converged){
+      ST.svm.trained = true;
+      ST.training = false;
+      stDrawAll();
+    }else{
+      requestAnimationFrame(frame);
+    }
+  })();
+}
+
+function stReset(){
+  stStop();
+  stageInitSVM();
+  stDrawAll();
+}
+
+/* ============================================================
+   5. STAGE EVENTS
+   ============================================================ */
+let stDrag = false;
+function stMv(e){
+  const r = stCv.getBoundingClientRect(), g = stGeo();
+  if(g.pw <= 0 || g.ph <= 0) return;
+  ST.qx = Math.max(DATA_LO, Math.min(DATA_HI, invX(e.clientX - r.left, g)));
+  ST.qy = Math.max(DATA_LO, Math.min(DATA_HI, invY(e.clientY - r.top, g)));
+  stDrawQuick();
+}
+stCv.addEventListener("pointerdown", e => { stDrag = true; stCv.setPointerCapture(e.pointerId); stMv(e); });
+stCv.addEventListener("pointermove", e => { if(stDrag || e.pointerType === "mouse") stMv(e); });
+stCv.addEventListener("pointerup", () => stDrag = false);
+stCv.addEventListener("pointercancel", () => stDrag = false);
+
+$("stTrain").onclick = stTrain;
+$("stReset").onclick = stReset;
+
+$("stCsv").onclick = () => {
+  if(!ST.svm || !ST.svm.trained) return;
+  const rows = ["x1,x2,actual,predicted,decision_value"].concat(
+    testData.map(p => {
+      const f = svmDecision(p.x, ST.svm, trainData);
+      const pred = f >= 0 ? 1 : -1;
+      return [p.x[0], p.x[1], p.y, pred, f].map(v => (+v).toFixed(4)).join(",");
+    })
+  );
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.join("\n")], {type:"text/csv"}));
+  a.download = "svm-test-predictions.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// C slider (log scale: C = 10^value)
+$("stC").oninput = e => {
+  ST.C = Math.pow(10, +e.target.value);
+  $("stVC").textContent = fmt(ST.C, 1);
+  stTrain();
+};
+
+// kernel selector
+$("stKer").onchange = e => {
+  ST.kernelType = e.target.value;
+  $("stKerHint").textContent = ST.kernelType;
+  updateKernelControls();
+  stTrain();
+};
+
+// degree slider (poly only)
+$("stDeg").oninput = e => {
+  ST.degree = +e.target.value;
+  $("stVDeg").textContent = ST.degree;
+  stTrain();
+};
+
+// gamma slider (rbf only, log scale: gamma = 10^value)
+$("stGam").oninput = e => {
+  ST.gamma = Math.pow(10, +e.target.value);
+  $("stVGam").textContent = fmt(ST.gamma, 2);
+  stTrain();
+};
+
+// speed selector
+$("stSpd").onchange = e => { ST.speed = +e.target.value; };
+
+// dataset selector
+function setDataset(d){
+  currentDataset = d;
+  [...$("stDs").children].forEach(b => b.classList.toggle("on", b.dataset.d === d));
+  regenerate();
+  stTrain();
+}
+$("stDs").onclick = e => { const d = e.target.dataset.d; if(d) setDataset(d); };
+
+// show/hide degree and gamma based on kernel
+function updateKernelControls(){
+  const degGrp = $("stDegGrp"), gamGrp = $("stGamGrp");
+  if(ST.kernelType === "linear"){ degGrp.classList.add("info-hide"); gamGrp.classList.add("info-hide"); }
+  else if(ST.kernelType === "poly"){ degGrp.classList.remove("info-hide"); gamGrp.classList.add("info-hide"); }
+  else { degGrp.classList.add("info-hide"); gamGrp.classList.remove("info-hide"); }
+}
+
+// resize
+addEventListener("resize", stResize);
+new ResizeObserver(() => stResize()).observe(stCw);
+
+/* ============================================================
+   6. THEORY LIVE ELEMENTS
+   ============================================================ */
+function renderTheoryLive(){
+  if(!ST.svm || !ST.svm.trained) return;
+  const svm = ST.svm;
+
+  // margin
+  const marginEl = $("theoryMargin");
+  if(marginEl){
+    const m = getMargin(svm, trainData);
+    const w = getWMag(svm, trainData);
+    marginEl.innerHTML = `
+      <div class="pills">
+        <span class="pill ind">‖w‖ = ${fmt(w,3)}</span>
+        <span class="pill emr">margin = ${fmt(m,3)}</span>
+        <span class="pill">C = ${fmt(svm.C,2)}</span>
+      </div>`;
+  }
+
+  // support vectors
+  const svEl = $("theorySV");
+  if(svEl){
+    const svs = getSupportVectors(trainData, svm);
+    svEl.innerHTML = `
+      <div class="pills">
+        <span class="pill ind">${svs.length} support vectors</span>
+        <span class="pill">${trainData.length} training points</span>
+        <span class="pill emr">${fmt(svs.length/trainData.length*100,0)}% are SVs</span>
+      </div>`;
+  }
+
+  // C effect
+  const cEl = $("theoryC");
+  if(cEl){
+    const teAcc = svmAccuracy(testData, svm);
+    const trAcc = svmAccuracy(trainData, svm);
+    const teMiss = svmMisclassified(testData, svm);
+    cEl.innerHTML = `
+      <div class="pills">
+        <span class="pill ind">C = ${fmt(svm.C,2)}</span>
+        <span class="pill emr">Train ${fmt(trAcc*100,1)}%</span>
+        <span class="pill amb">Test ${fmt(teAcc*100,1)}%</span>
+        <span class="pill ros">${teMiss} misclassified</span>
+      </div>`;
+  }
+
+  // kernel info
+  const kerEl = $("theoryKernel");
+  if(kerEl){
+    let kInfo = `kernel = ${svm.kernelType}`;
+    if(svm.kernelType === "poly") kInfo += `, d = ${svm.kernelParams.degree}`;
+    if(svm.kernelType === "rbf") kInfo += `, γ = ${fmt(svm.kernelParams.gamma,3)}`;
+    const teAcc = svmAccuracy(testData, svm);
+    kerEl.innerHTML = `
+      <div class="pills">
+        <span class="pill ind">${kInfo}</span>
+        <span class="pill emr">Test accuracy ${fmt(teAcc*100,1)}%</span>
+      </div>`;
+  }
+
+  // training stats
+  const trainEl = $("theoryTrain");
+  if(trainEl){
+    const svs = getSupportVectors(trainData, svm);
+    trainEl.innerHTML = `
+      <div class="pills">
+        <span class="pill ind">${svm.passes} passes</span>
+        <span class="pill emr">${svs.length} support vectors</span>
+        <span class="pill">b = ${fmt(svm.b,3)}</span>
+        <span class="pill amb">Test ${fmt(svmAccuracy(testData, svm)*100,1)}%</span>
+      </div>`;
+  }
+}
+
+/* ============================================================
+   7. SCROLL: progress bar, active nav, reveal animations
+   ============================================================ */
+const progress = $("progress");
+const navLinks = [...document.querySelectorAll(".nav-links a")];
+const sections = ["t1","t2","t3","t4","t5","t6"].map(id => $(id));
+function onScroll(){
+  const sc = window.scrollY;
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  progress.style.width = (docH > 0 ? sc/docH*100 : 0) + "%";
+  let active = 0;
+  for(let i=0;i<sections.length;i++){
+    if(sections[i].getBoundingClientRect().top < 120) active = i;
+  }
+  navLinks.forEach((a,i) => a.classList.toggle("active", i === active));
+}
+window.addEventListener("scroll", onScroll, {passive:true});
+
+// reveal on scroll
+const io = new IntersectionObserver(entries => {
+  for(const en of entries){
+    if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+  }
+}, {threshold: 0.12});
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+/* ============================================================
+   8. BOOT
+   ============================================================ */
+updateKernelControls();
+onScroll();
+stageInitSVM();
+stResize();
+stTrain();
+
+</script>
+</body>
+</html>
